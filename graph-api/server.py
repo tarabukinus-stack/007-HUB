@@ -196,6 +196,43 @@ def gather(code):
             except Exception:continue
     return result
 
+# Read-only index of published legal entity roles. No personal contacts or personal IDs.
+import sqlite3
+REGISTRY_PATH=os.environ.get('REGISTRY_PATH','/app/registry.sqlite')
+registry_slots=threading.BoundedSemaphore(2)
+registry_events=deque()
+registry_lock=threading.Lock()
+REGISTRY_URL='https://data.gov.ua/dataset/a1799820-195b-4982-8141-6e84f58103e7'
+def registry_query(code):
+    with sqlite3.connect('file:'+REGISTRY_PATH+'?mode=ro&immutable=1',uri=True,timeout=3) as db:
+        db.execute('PRAGMA query_only=ON')
+        db.execute('PRAGMA cache_size=-3000')
+        meta=dict(db.execute('SELECT key,value FROM meta'))
+        root=int(code)
+        row=db.execute('SELECT name FROM company WHERE code=?',(root,)).fetchone()
+        result={'code':code,'found':bool(row),'sourceDate':meta.get('sourceDate',''),'count':int(meta.get('count','0')),'source':REGISTRY_URL}
+        if not row:return result
+        labels={1:'керівник',2:'засновник'}
+        roles={}
+        for name,kind in db.execute('SELECT name,kind FROM role WHERE code=? ORDER BY name,kind LIMIT 100',(root,)):
+            roles.setdefault(name,[]).append(labels[kind])
+        records=[]
+        for name,kinds in roles.items():
+            matches=[]
+            if len(name.split())==3:
+                count=db.execute('SELECT count(DISTINCT code) FROM role WHERE name=? AND code<>?',(name,root)).fetchone()[0]
+                for other,company_name,joined in db.execute('SELECT r.code,c.name,group_concat(r.kind) FROM role r JOIN company c ON c.code=r.code WHERE r.name=? AND r.code<>? GROUP BY r.code ORDER BY r.code LIMIT 40',(name,root)):
+                    matches.append({'code':f'{other:08d}','name':company_name,'roles':[labels[int(x)] for x in joined.split(',')]})
+            else:count=0
+            records.append({'name':name.upper(),'roles':kinds,'matches':matches,'matchCount':count})
+        orgs=[]
+        for owner,name,registered in db.execute('SELECT o.owner_code,o.name,c.name FROM org_founder o LEFT JOIN company c ON c.code=o.owner_code WHERE o.code=? LIMIT 100',(root,)):
+            orgs.append({'code':f'{owner:08d}' if owner and registered else None,'name':registered or name})
+        children=[{'code':f'{c:08d}','name':n} for c,n in db.execute('SELECT DISTINCT c.code,c.name FROM org_founder o JOIN company c ON c.code=o.code WHERE o.owner_code=? ORDER BY c.code LIMIT 40',(root,))]
+        other=[n for n, in db.execute('SELECT name FROM other_founder WHERE code=? LIMIT 100',(root,))]
+        result.update(name=row[0],roles=records,orgFounders=orgs,orgChildren=children,otherFounders=other)
+        return result
+
 class Handler(BaseHTTPRequestHandler):
     server_version='GraphAPI'
     def log_message(self,*args):pass
@@ -214,14 +251,29 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         p=urlsplit(self.path)
         if p.path in ('/','/health'):
-            self.reply(200,{'ok':True,'service':'007-Graph-API','version':'0.1.0'});return
-        if p.path!='/api/smida':
+            self.reply(200,{'ok':True,'service':'007-Graph-API','version':'0.2.0','registryAvailable':os.path.isfile(REGISTRY_PATH)});return
+        if p.path not in ('/api/smida','/api/registry'):
             self.reply(404,{'error':'not_found'});return
         if self.headers.get('Origin') not in (None,ORIGIN):
             self.reply(403,{'error':'origin_not_allowed'});return
         q=parse_qs(p.query);code=q.get('edrpou',[''])[0]
         if not CODE.fullmatch(code) or len(set(code))==1 or set(q)!= {'edrpou'} or len(q['edrpou'])!=1:
             self.reply(400,{'error':'invalid_edrpou'});return
+        if p.path=='/api/registry':
+            if not os.path.isfile(REGISTRY_PATH):
+                self.reply(503,{'error':'registry_unavailable'});return
+            now=time.monotonic()
+            with registry_lock:
+                while registry_events and now-registry_events[0]>=3600:registry_events.popleft()
+                if len(registry_events)>=90:
+                    self.reply(429,{'error':'hourly_limit'});return
+                registry_events.append(now)
+            if not registry_slots.acquire(blocking=False):
+                self.reply(429,{'error':'busy'});return
+            try:self.reply(200,registry_query(code))
+            except Exception:self.reply(503,{'error':'registry_unavailable'})
+            finally:registry_slots.release()
+            return
         now=time.monotonic()
         with lock:
             item=cache.get(code)
