@@ -252,6 +252,76 @@ def registry_query(code):
         result.update(name=row[0],roles=records,orgFounders=orgs,orgChildren=children,otherFounders=other)
         return result
 
+# Open corporate tax-register adapter. Token is server-side only.
+DPS_ROOT='https://cabinet.tax.gov.ua/ws/api/public/registers/'
+DPS_TOKEN=os.environ.get('DPS_PUBLIC_TOKEN','').strip()
+DPS_SOURCE='https://cabinet.tax.gov.ua/help/api-registers.html'
+tax_cache=OrderedDict()
+tax_events=deque()
+tax_lock=threading.Lock()
+tax_slots=threading.BoundedSemaphore(1)
+TAX_MAX_PER_DAY=180
+class TaxNoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,hdrs,newurl):
+        raise ValueError('Unexpected tax API redirect')
+tax_opener=build_opener(TaxNoRedirect())
+def tax_rows(value):
+    if isinstance(value,list):return [v for v in value[:30] if isinstance(v,dict)]
+    if isinstance(value,dict):return [value]
+    return []
+def tax_code(value):
+    raw=str(value or '').strip()
+    if not re.fullmatch(r'\d{1,8}',raw):return ''
+    return raw.zfill(8)
+def tax_field(value,limit=300):
+    if not isinstance(value,(str,int,float)) or isinstance(value,bool):return ''
+    return clean(str(value))[:limit]
+def tax_post(path,params):
+    if path not in ('registration','pdv_act/list','ev'):raise ValueError('Invalid tax endpoint')
+    with tax_lock:
+        now=time.monotonic()
+        while tax_events and now-tax_events[0]>=86400:tax_events.popleft()
+        if len(tax_events)>=TAX_MAX_PER_DAY:raise RuntimeError('Tax query budget exhausted')
+        tax_events.append(now)
+    body=json.dumps({**params,'token':DPS_TOKEN},ensure_ascii=False).encode('utf-8')
+    req=Request(DPS_ROOT+path,data=body,headers={'Content-Type':'application/json','Accept':'application/json','User-Agent':'007-Graph/0.4 public company lookup'},method='POST')
+    with tax_opener.open(req,timeout=8) as response:
+        raw=response.read(524289)
+        if len(raw)>524288:raise ValueError('Tax response too large')
+        return json.loads(raw)
+def company_in_registry(code):
+    if not os.path.isfile(REGISTRY_PATH):return False
+    with sqlite3.connect('file:'+REGISTRY_PATH+'?mode=ro&immutable=1',uri=True,timeout=2) as db:
+        return db.execute('SELECT 1 FROM company WHERE code=?',(int(code),)).fetchone() is not None
+def tax_query(code):
+    out={'code':code,'configured':bool(DPS_TOKEN),'source':DPS_SOURCE,'checkedAt':date_now(),'registration':None,'vat':[],'insurance':None,'statuses':{}}
+    if not DPS_TOKEN:return out
+    if not company_in_registry(code):
+        out['statuses']['company']='not_registered_in_legal_entity_index';return out
+    # Only exact corporate code, no searches by individuals or their identifiers.
+    specs=[('registration','registration',{'tins':code,'name':None},'TIN_S'),
+           ('vat','pdv_act/list',{'kodPdvList':None,'tinList':code,'name':None},'tin'),
+           ('insurance','ev',{'tin':code,'name':None},'TIN_S')]
+    for kind,path,params,code_key in specs:
+        try:
+            data=tax_post(path,params)
+            rows=[r for r in tax_rows(data) if tax_code(r.get(code_key))==code]
+            if not rows:
+                out['statuses'][kind]='no_exact_record' if isinstance(data,list) else 'unconfirmed_response';continue
+            out['statuses'][kind]='ok'
+            if kind=='registration':
+                r=rows[0];addr=tax_field(r.get('ADRESS'),300)
+                # Omit flat/apartment addresses and accept only published corporate addresses.
+                if len(addr)<10 or HOUSE.search(addr) or re.search(r'\b(?:кв|квартира)\s*[(№.]',addr,re.I):addr=''
+                out[kind]={'name':tax_field(r.get('FULL_NAME')),'address':addr,'registrationDate':tax_field(r.get('D_REG_STI'),40),'office':tax_field(r.get('C_STI_MAIN_NAME')),'statusCode':tax_field(r.get('C_STAN'),20),'foreignTradeCode':tax_field(r.get('VED_LIC'),20)}
+            elif kind=='vat':
+                out[kind]=[{'registrationDate':tax_field(r.get('datReestr'),40),'cancellationDate':tax_field(r.get('datAnul'),40),'status':tax_field(r.get('kodPid'),200),'reason':tax_field(r.get('kodAnul'),200)} for r in rows[:15]]
+            else:
+                r=rows[0];out[kind]={'registrationDate':tax_field(r.get('DATE_ACC_ERS'),40),'deregistrationDate':tax_field(r.get('DATE_DCC_ERS'),40),'kved':tax_field(r.get('KVED'),30),'office':tax_field(r.get('C_STI_MAIN_NAME'))}
+        except Exception:
+            out['statuses'][kind]='unavailable'
+    return out
+
 class Handler(BaseHTTPRequestHandler):
     server_version='GraphAPI'
     def log_message(self,*args):pass
@@ -270,14 +340,34 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         p=urlsplit(self.path)
         if p.path in ('/','/health'):
-            self.reply(200,{'ok':True,'service':'007-Graph-API','version':'0.2.1','registryAvailable':os.path.isfile(REGISTRY_PATH)});return
-        if p.path not in ('/api/smida','/api/registry'):
+            self.reply(200,{'ok':True,'service':'007-Graph-API','version':'0.2.2','registryAvailable':os.path.isfile(REGISTRY_PATH),'taxConfigured':bool(DPS_TOKEN)});return
+        if p.path not in ('/api/smida','/api/registry','/api/tax'):
             self.reply(404,{'error':'not_found'});return
         if self.headers.get('Origin') not in (None,ORIGIN):
             self.reply(403,{'error':'origin_not_allowed'});return
         q=parse_qs(p.query);code=q.get('edrpou',[''])[0]
         if not CODE.fullmatch(code) or len(set(code))==1 or set(q)!= {'edrpou'} or len(q['edrpou'])!=1:
             self.reply(400,{'error':'invalid_edrpou'});return
+        if p.path=='/api/tax':
+            if not DPS_TOKEN:
+                self.reply(200,{'code':code,'configured':False,'source':DPS_SOURCE});return
+            now=time.monotonic()
+            with tax_lock:
+                item=tax_cache.get(code)
+                if item and now-item[0]<21600:
+                    tax_cache.move_to_end(code);self.reply(200,item[1]);return
+            if not tax_slots.acquire(blocking=False):
+                self.reply(429,{'error':'tax_busy'});return
+            try:
+                result=tax_query(code)
+                if any(v=='ok' for v in result['statuses'].values()):
+                    with tax_lock:
+                        tax_cache[code]=(time.monotonic(),result)
+                        while len(tax_cache)>80:tax_cache.popitem(last=False)
+                self.reply(200,result)
+            except Exception:self.reply(503,{'error':'tax_unavailable'})
+            finally:tax_slots.release()
+            return
         if p.path=='/api/registry':
             if not os.path.isfile(REGISTRY_PATH):
                 self.reply(503,{'error':'registry_unavailable'});return
