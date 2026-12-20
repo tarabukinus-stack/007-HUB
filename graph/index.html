@@ -16,10 +16,23 @@
 @media(max-width:1150px){.layout{grid-template-columns:220px minmax(0,1fr)}}
 @media(max-width:650px){.layout{grid-template-columns:1fr}.graph-panel{min-height:430px}.object-popover{position:fixed!important;left:10px!important;right:10px!important;bottom:max(10px,env(safe-area-inset-bottom))!important;top:auto!important;width:auto;max-width:none;max-height:min(57dvh,480px);z-index:15}.object-popover-head button{width:36px;height:36px}.object-popover-body{padding:10px 13px 16px}}
 
-</style></head><body><div class="shell"><header class="header"><div class="brand"><div class="brand-icon" aria-hidden="true">◉</div><div><h1>007 Graph</h1><p>Аналіз корпоративних зв’язків</p></div></div><div id="sourceStatus" class="status">Підключення до довідника…</div><div class="row"><a class="back" id="refreshGraph" href="./index.html">↻ Оновити</a><a class="back" href="../">‹ HUB</a></div></header>
+
+/* Analytical view: readable evidence map without overcrowding the interactive canvas. */
+.report-dialog{width:min(1040px,calc(100vw - 38px));max-height:calc(100dvh - 38px);padding:0;border:1px solid #45627d;border-radius:22px;background:#101b2b;color:#e8edf8;box-shadow:0 22px 90px #000b;overflow:auto;overscroll-behavior:contain}
+.report-dialog::backdrop{background:#060c16b8;backdrop-filter:blur(9px)}
+.report-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:16px 20px;background:#121f30f7;border-bottom:1px solid #2c4058;backdrop-filter:blur(16px)}
+.report-head div{flex:1;min-width:0}.report-head h2{font-size:19px;margin:0}.report-head p{color:var(--muted);margin:3px 0 0;font-size:12px}.report-close{padding:7px 13px;font-size:19px}.report-inner{padding:19px 20px 24px}
+.report-root{border:1px solid #66e0e570;background:linear-gradient(135deg,#193747,#142839);border-radius:17px;padding:17px 19px;text-align:center;max-width:720px;margin:0 auto 24px;position:relative;overflow-wrap:anywhere}
+.report-root:after{content:'';height:16px;width:1px;background:#62c7cf80;position:absolute;bottom:-18px;left:50%}.report-root strong{display:block;font-size:18px;line-height:1.35;color:#e7fcff}.report-root small{display:block;color:#9ec8d9;margin-top:5px}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;align-items:start}.report-section{border:1px solid #2c415a;background:#142234;border-radius:15px;margin:0 0 13px;padding:13px 15px;min-width:0}.report-section h3{font-size:14px;color:#a9dcf0;margin:0 0 9px}.report-section h4{font-size:12px;color:#bdcbe1;letter-spacing:.01em;margin:11px 0 6px}.report-section .report-empty{color:#93a4bd;font-size:13px;margin:3px 0}
+.report-row{padding:9px 0;border-top:1px solid #293b53;display:grid;gap:4px;overflow-wrap:anywhere}.report-row:first-of-type{border-top:0}.report-row strong{font-weight:650;line-height:1.35}.report-row small{font-size:12px;line-height:1.5;color:#a5b5c9}.report-row a{font-size:11px}.report-arrow{color:#82dadd;font-size:11px;font-weight:700}.report-section.possible{border-color:#9a773b83}.report-section.possible h3,.report-section.possible .report-arrow{color:#f3c67d}
+.report-attention{border-color:#bd985966;background:#29271f55}.report-attention li{margin:7px 0;color:#eadfcd}.report-attention ul{padding-left:20px;margin:8px 0}.report-attention h3{color:#f5cf91}.report-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}.report-toolbar button,.report-toolbar a{font-size:13px}.report-toolbar a{display:inline-flex;align-items:center;padding:9px 12px;border:1px solid #3b526e;border-radius:11px;text-decoration:none}
+.report-evidence{margin-top:13px}.report-evidence summary{cursor:pointer;color:#c7e1f3;font-weight:650;padding:5px 0}.report-evidence input,.report-evidence textarea,.report-evidence select{display:block;width:100%;margin:6px 0 9px;background:#0c1524;border:1px solid #30445c;border-radius:9px;color:#e8edf8;padding:10px;font:inherit}.report-evidence textarea{min-height:80px;resize:vertical}.report-evidence label{font-size:12px;color:#a6b6cb;display:block}.report-court-note{font-size:12px;color:#9fb1c8;margin:10px 0}
+@media(max-width:650px){.report-dialog{width:calc(100vw - 14px);max-height:calc(100dvh - 14px);border-radius:16px}.report-head,.report-inner{padding:12px}.report-grid{grid-template-columns:1fr;gap:0}.report-root{margin-bottom:16px}.report-root strong{font-size:16px}.report-toolbar button{flex:1}.report-head h2{font-size:17px}.report-section{padding:13px}.report-root:after{display:none}}
+</style></head><body><div class="shell"><header class="header"><div class="brand"><div class="brand-icon" aria-hidden="true">◉</div><div><h1>007 Graph</h1><p>Аналізатор підприємств</p></div></div><div id="sourceStatus" class="status">Підключення до довідника…</div><div class="row"><a class="back" id="refreshGraph" href="./index.html">↻ Оновити</a><a class="back" href="../">‹ HUB</a></div></header>
 <div class="layout"><aside class="panel left"><div class="search-block"><h2>Підприємство</h2><form id="lookup"><label class="field" for="code">Код ЄДРПОУ</label><div class="search-row"><input id="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="8 цифр" required><button class="primary" type="submit">Знайти</button></div></form><p class="note">Автоматичне розкриття ланцюга компаній · до 25 нових підприємств за цикл. Збіги ПІБ потребують перевірки.</p></div>
 <div class="stats"><div class="stat"><b id="nodeCount">0</b><small>Об’єкти</small></div><div class="stat"><b id="edgeCount">0</b><small>Зв’язки</small></div></div>
-<div class="side-actions"><button id="continueGraph" class="wide" hidden>Продовжити аналіз</button><button id="undoDelete" class="wide" hidden>Скасувати видалення</button><button id="export" class="wide">Експорт JSON</button><button id="clear" class="wide">Очистити</button></div>
+<div class="side-actions"><button id="analysisReport" class="primary wide">Аналітична довідка</button><button id="continueGraph" class="wide" hidden>Продовжити аналіз</button><button id="undoDelete" class="wide" hidden>Скасувати видалення</button><button id="export" class="wide">Експорт JSON</button><button id="clear" class="wide">Очистити</button></div>
 <div class="separator"></div><div class="sources-block"><h2>Джерела</h2><div class="sources">
 <div class="source"><a href="https://data.gov.ua/dataset/a1799820-195b-4982-8141-6e84f58103e7" target="_blank" rel="noopener">ЄДР · відкритий архів</a><small class="active">Довідник</small></div>
 <div class="source"><a href="https://prozorro.gov.ua/openprocurement" target="_blank" rel="noopener">Prozorro</a><small class="active">Реквізити</small></div>
@@ -27,8 +40,25 @@
 <div class="source"><a href="https://www.treasury.gov.ua/unifie-register-search" target="_blank" rel="noopener noreferrer">Казначейство</a><small id="treasuryStatus">Реєстр</small></div>
 <div class="source"><a href="https://www.gleif.org/en/lei-data/gleif-api/" target="_blank" rel="noopener noreferrer">GLEIF · LEI</a><small id="gleifStatus" class="active">Корпоративні зв’язки</small></div>
 </div><p class="note">Показуємо лише записи з відкритих джерел. Збіг ПІБ не підтверджує особу. Історичні відомості можуть бути неактуальними.</p></div></aside>
-<section class="panel graph-panel"><div class="graph-head"><div><h2>Карта зв’язків</h2><span class="muted">Натисніть вузол, щоб переглянути дані</span></div><div class="tools"><button id="minus" aria-label="Зменшити">−</button><button id="plus" aria-label="Збільшити">+</button><button id="fit">У центр</button><button id="arrange">Розкласти</button></div></div><div class="stage" id="stage"><canvas id="canvas" aria-label="Інтерактивна карта зв’язків"></canvas><div id="empty" class="empty"><strong>Почніть з коду ЄДРПОУ</strong><p>Компанія, службові ролі та знайдені зв’язки з’являться автоматично.</p></div><aside class="object-popover" id="detail" hidden aria-label="Картка об’єкта"><div class="object-popover-head"><span id="objectKind">Картка об’єкта</span><button id="closeCard" type="button" aria-label="Закрити картку">×</button></div><div class="object-popover-body" id="inspector"></div></aside></div><div class="legend"><span><i class="dot" style="background:#71dfe4"></i>Підприємство</span><span><i class="dot" style="background:#70a8ff"></i>Керівник</span><span><i class="dot" style="background:#c0a6ff"></i>Засновник</span><span><i class="dot" style="background:#f49fc8"></i>Бухгалтер</span><span><i class="dot" style="background:#edbd74"></i>Збіг ПІБ — перевірити</span><span><i class="dot" style="background:#8fbdff"></i>Телефон компанії</span><span><i class="dot" style="background:#86dab1"></i>Публічна адреса</span></div></section>
-</div><div class="foot">007 Graph v0.3.3 · Дані схеми зберігаються лише у цьому браузері. Не вводьте конфіденційні матеріали: локальне сховище не є захищеним архівом.</div></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
+<section class="panel graph-panel"><div class="graph-head"><div><h2>Карта зв’язків</h2><span class="muted">Натисніть вузол, щоб переглянути дані</span></div><div class="tools"><button id="analysisTop">Висновок</button><button id="minus" aria-label="Зменшити">−</button><button id="plus" aria-label="Збільшити">+</button><button id="fit">У центр</button><button id="arrange">Розкласти</button></div></div><div class="stage" id="stage"><canvas id="canvas" aria-label="Інтерактивна карта зв’язків"></canvas><div id="empty" class="empty"><strong>Почніть з коду ЄДРПОУ</strong><p>Компанія, службові ролі та знайдені зв’язки з’являться автоматично.</p></div><aside class="object-popover" id="detail" hidden aria-label="Картка об’єкта"><div class="object-popover-head"><span id="objectKind">Картка об’єкта</span><button id="closeCard" type="button" aria-label="Закрити картку">×</button></div><div class="object-popover-body" id="inspector"></div></aside></div><div class="legend"><span><i class="dot" style="background:#71dfe4"></i>Підприємство</span><span><i class="dot" style="background:#70a8ff"></i>Керівник</span><span><i class="dot" style="background:#c0a6ff"></i>Засновник</span><span><i class="dot" style="background:#f49fc8"></i>Бухгалтер</span><span><i class="dot" style="background:#edbd74"></i>Збіг ПІБ — перевірити</span><span><i class="dot" style="background:#8fbdff"></i>Телефон компанії</span><span><i class="dot" style="background:#86dab1"></i>Публічна адреса</span></div></section>
+</div><div class="foot">007 Graph v0.3.4 · Дані схеми зберігаються лише у цьому браузері. Не вводьте конфіденційні матеріали: локальне сховище не є захищеним архівом.</div></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
+<dialog id="analysisDialog" class="report-dialog" aria-labelledby="analysisDialogTitle">
+<div class="report-head"><div><h2 id="analysisDialogTitle">Аналітична довідка</h2><p id="analysisStatus">За даними поточної схеми</p></div><button id="analysisClose" class="report-close" type="button" aria-label="Повернутися до карти">Карта ×</button></div>
+<div class="report-inner">
+<div class="report-toolbar"><button id="copyAnalysis">Копіювати довідку</button><button id="copyAIRequest" class="primary">Запит для ChatGPT</button><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Відкрити ChatGPT ↗</a></div>
+<div id="analysisBody"></div>
+<section class="report-section"><h3>Судові рішення та публікації</h3>
+<p class="report-court-note">Автоматично ці джерела не перевіряються. Перевіряйте ЄДРПОУ в ЄДРСР, а роль підприємства — у тексті документа. Не вносьте персональні або закриті відомості.</p>
+<div class="report-toolbar"><button id="copyCompanyCode">Копіювати ЄДРПОУ</button><a id="courtSearch" href="https://reyestr.court.gov.ua/" target="_blank" rel="noopener noreferrer">ЄДРСР ↗</a><a href="https://court.gov.ua/fair/" target="_blank" rel="noopener noreferrer">Стан розгляду справ ↗</a><a id="mediaSearch" href="https://www.google.com/" target="_blank" rel="noopener noreferrer">Пошук у ЗМІ ↗</a></div>
+<div id="analysisEvidence"></div>
+<details class="report-evidence" id="evidenceDetails"><summary>Додати перевірене джерело вручну</summary>
+<form id="evidenceForm"><label>Тип джерела<select id="evidenceKind"><option value="court">Судове рішення (ЄДРСР)</option><option value="media">Публікація ЗМІ</option></select></label>
+<label>Посилання<input id="evidenceUrl" type="url" placeholder="https://reyestr.court.gov.ua/Review/…" required></label>
+<label>Дата документа / публікації<input id="evidenceDate" type="date"></label>
+<label>Номер справи / заголовок<input id="evidenceTitle" maxlength="180" placeholder="Номер справи або назва матеріалу" required></label>
+<label>Короткий зміст, роль підприємства<textarea id="evidenceText" maxlength="1000" placeholder="Що саме зазначено в джерелі. Відокремте факти від тверджень." required></textarea></label>
+<button type="submit" class="wide">Зберегти джерело</button></form></details>
+</section></div></dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),base='https://tarabukinus-stack.github.io/zakupivli/data/',registryURL='https://data.gov.ua/dataset/a1799820-195b-4982-8141-6e84f58103e7';
@@ -70,7 +100,135 @@ for(const f of (data.orgFounders||[])){if(!f.name)continue;founders.push(f.name)
 for(const c0 of (data.orgChildren||[])){if(!validCode(c0.code)||c0.code===n.code)continue;const c=company(c0.code,c0.name,n.id);Object.assign(edge(n.id,c.id,'registry_company','засновник · юридична особа'),{source:registryURL,sourceDate:date});if(autoRun?.ids.has(n.id)&&admitAuto(c,n)){hydrateRelated(c);queueMicrotask(()=>autoExpandRoot(c));const seed=nodes.get(autoRun.root);if(seed)queueRelated(seed,c)}}
 founders.push(...(data.otherFounders||[]));n.nationalRegistry={directors:unique(dirs),founders:unique(founders)};n.registryExpanded=true;n.nationalStatus='ЄДР · запис знайдено'+(date?' · '+date:'');$('sourceStatus').textContent='ЄДР · '+(date||'повний індекс');$('sourceStatus').classList.add('ok');update();autoExpandRoot(n);if(!autoRun?.ids.has(n.id))for(const p of nodes.values())if(p.type==='person'&&p.originCode===n.code&&p.candidatesOpen)revealCandidates(p,true)}
 async function fetchNational(n){if(nationalPending.has(n.id)||!validCode(n.code))return;nationalPending.add(n.id);n.nationalStatus='ЄДР · перевірка державного архіву…';if(selected===n.id)renderInspector();try{const data=await getJSON(graphSmidaApi.replace('/api/smida','/api/registry')+'?edrpou='+encodeURIComponent(n.code),45000);if(nodes.get(n.id)!==n)return;if(data.code!==n.code)throw Error('code');if(!data.found){n.nationalStatus='ЄДР · запис не знайдено в індексі';return}applyNationalRoles(n,data)}catch{if(nodes.get(n.id)===n)n.nationalStatus='Національний індекс ЄДР недоступний; використано доступну вибірку та SMIDA.'}finally{nationalPending.delete(n.id);if(nodes.get(n.id)===n)update()}}
-async function lookup(code){if(!validCode(code)){notify('Введіть 8 цифр ЄДРПОУ');return}await initDirectory();suppressed.delete('c:'+code);const n=company(code);n.root=true;startAuto(n);select(n.id);if(registry[code])expandRegistry(n);else{update();fit();notify('Перевіряємо державні джерела…')}autoExpandRoot(n);fetchNational(n);fetchPublicContacts(n,false);fetchSmida(n);fetchNewSources(n,true)}
+async function lookup(code){if(!validCode(code)){notify('Введіть 8 цифр ЄДРПОУ');return}await initDirectory();suppressed.delete('c:'+code);const n=company(code);n.root=true;startAuto(n);select(n.id);if(registry[code])expandRegistry(n);else{update();fit();notify('Перевіряємо державні джерела…')}autoExpandRoot(n);fetchNational(n);fetchPublicContacts(n,false);fetchSmida(n);fetchNewSources(n,true);openAnalysis(n.id)}
+
+/* Evidence-based summary of the selected company. No guesses about identity or wrongdoing. */
+let analysisId=null;
+function analysisCompany(){
+ const node=nodes.get(selected);
+ if(node?.type==='company')return node;
+ if(node?.type==='person'&&nodes.get('c:'+node.originCode))return nodes.get('c:'+node.originCode);
+ return nodes.get(autoRun?.root)||[...nodes.values()].filter(n=>n.type==='company'&&n.root).at(-1)||[...nodes.values()].find(n=>n.type==='company')||null;
+}
+function summaryLink(v){return publicURL(v||'')}
+function companyDisplay(n){return n.label+(validCode(n.code)?' · ЄДРПОУ '+n.code:'')}
+function summarySource(e){return {date:String(e.sourceDate||'').slice(0,10),url:summaryLink(e.source),manual:!!e.ubkiSource}}
+function makeAnalysis(n){
+ const list=[...edges.values()],direct=list.filter(e=>e.a===n.id||e.b===n.id);
+ const other=e=>nodes.get(e.a===n.id?e.b:e.a);
+ const roleMap=new Map(),relatedMap=new Map(),candidateMap=new Map(),sharedMap=new Map(),contactRows=[];
+ for(const e of direct){const p=other(e);if(!p)continue;
+  if(e.type==='registry'&&p.type==='person'){
+   const k=roleKey(p.label);let r=roleMap.get(k);
+   if(!r){r={name:p.label,roles:[],sources:[],ids:new Set(),origin:p.originCode};roleMap.set(k,r)}
+   r.ids.add(p.id);r.roles=unique([...r.roles,...(Array.isArray(p.roles)?p.roles:[e.label])]);
+   if(e.source)r.sources.push(summarySource(e));
+   for(const sm of (e.smidaSources||[]))r.sources.push({url:summaryLink(sm.url),date:String(sm.date||'').slice(0,10),label:sm.position+' · звіт/профіль SMIDA'});
+  }
+  if(['registry_company','gleif','treasury'].includes(e.type)&&p.type==='company'){
+   const k=p.id;let r=relatedMap.get(k);if(!r){r={name:companyDisplay(p),labels:[],sources:[],id:p.id};relatedMap.set(k,r)}
+   const dir=e.type==='registry_company'?(e.a===n.id?'Підприємство є засновником':'Засновник підприємства'):e.type==='treasury'?(e.a===n.id?'Підпорядкована установа':'Вищестояща установа'):e.a===n.id?'Компанія групи / дочірня':'Материнська компанія';
+   r.labels=unique([...r.labels,dir+' · '+e.label]);if(e.source)r.sources.push(summarySource(e));
+  }
+  if(e.type==='contact'&&['address','phone'].includes(p.type)){
+   contactRows.push({name:p.label,kind:p.type,source:(e.sources||[]).map(s=>({url:summaryLink(s.url),date:s.date}))});
+   const peerIds=new Set();for(const x of list){if(x.type!=='contact'||x.b!==p.id||x.a===n.id)continue;if(nodes.get(x.a)?.type==='company')peerIds.add(x.a)}
+   if(peerIds.size)sharedMap.set(p.id,{kind:p.type,value:p.label,companies:[...peerIds].map(id=>companyDisplay(nodes.get(id)))});
+  }
+ }
+ // The same name may occur in multiple role records. Never promote name matches to verified identities.
+ for(const row of roleMap.values()){
+  for(const id of row.ids){const p=nodes.get(id);if(!p)continue;
+   for(const e of list){if(e.type!=='candidate'||(e.a!==id&&e.b!==id))continue;const c=nodes.get(e.a===id?e.b:e.a);if(!c||c.type!=='company'||c.id===n.id)continue;
+    const k=roleKey(row.name)+'|'+c.id;let rec=candidateMap.get(k);
+    if(!rec){rec={person:row.name,company:companyDisplay(c),companyId:c.id,labels:[],sources:[]};candidateMap.set(k,rec)}
+    rec.labels=unique([...rec.labels,e.label]);if(e.source)rec.sources.push(summarySource(e));
+   }
+  }
+ }
+ const roles=[...roleMap.values()],related=[...relatedMap.values()],candidates=[...candidateMap.values()],shared=[...sharedMap.values()];
+ const tips=[];
+ if(candidates.length){const grouped=new Map();for(const c of candidates){const key=roleKey(c.person);grouped.set(key,(grouped.get(key)||0)+1)}
+  for(const r of [...grouped].sort((a,b)=>b[1]-a[1]).slice(0,5)){const p=roles.find(x=>roleKey(x.name)===r[0]);tips.push(p.name+': '+r[1]+' компаній зі збігом ПІБ на карті. Потрібна перевірка, що йдеться про ту саму особу, а не однофамільця.')}
+ }
+ if(shared.length)tips.push('Є '+shared.length+' спільних оприлюднених реквізитів з іншими компаніями на карті. Це привід перевірити, але не доказ спільного контролю.');
+ for(const p of roles){if(p.roles.some(x=>/керівник|директор/i.test(x))&&p.roles.some(x=>/засновник/i.test(x)))tips.push(p.name+' зазначений(-а) як керівник і засновник у зібраних записах; перевірити дати та актуальність обох ролей. Поєднання ролей саме по собі не є порушенням.')}
+ if(!roles.some(r=>r.roles.some(x=>/бухгалтер/i.test(x))))tips.push('Бухгалтера не встановлено за доступними джерелами. Відсутність запису не означає, що посади немає.');
+ if(!roles.length)tips.push('Дані керівників та засновників ще не отримані або відсутні на карті. Необхідно перевірити доступність ЄДР та звітів.');
+ if(!contactRows.length)tips.push('Публічні реквізити підприємства на карті відсутні; перевірити офіційні документи.');
+ const evidence=Array.isArray(n.analysisEvidence)?n.analysisEvidence:[];
+ if(!evidence.some(x=>x.kind==='court'))tips.push('Судові рішення не перевірено автоматично. Пошук за ЄДРПОУ в ЄДРСР не є перевіркою існування всіх кримінальних проваджень.');
+ else tips.push('Перевірити зміст і процесуальну роль підприємства за судовими документами. Ухвала чи згадка в рішенні не є встановленням вини.');
+ if(evidence.some(x=>x.kind==='media'))tips.push('Публікації ЗМІ оцінювати окремо від судових фактів; перевіряти першоджерела, дату та спростування.');
+ if(autoRun?.blocked)tips.push('Досягнуто обмеження автоматичного розкриття. Для додаткових гілок натиснути «Продовжити аналіз».');
+ const pending=[nationalPending,smidaPending,contactPending,extraPending].some(s=>s.has(n.id))||relatedRegistryQueued.has(n.id);
+ const statuses=[['ЄДР',n.nationalStatus||'Немає результату'],['SMIDA',n.smidaStatus||'Немає результату'],['Prozorro',n.contactStatus||'Немає результату'],['Казначейство',n.treasuryStatus||'Немає результату'],['GLEIF',n.gleifStatus||'Немає результату']];
+ return {n,roles,related,candidates,shared,contactRows,tips:unique(tips),pending,statuses,evidence};
+}
+function reportSourceLinks(el,sources){
+ const seen=new Set();for(const s of sources||[]){if(!s.url||seen.has(s.url+'|'+s.date))continue;seen.add(s.url+'|'+s.date);el.append(link((s.label||'Джерело')+(s.manual?' · ручне внесення':'')+(s.date?' · '+s.date:''),s.url))}
+}
+function reportSection(title,cls=''){const x=text('section','','report-section '+cls);x.append(text('h3',title));return x}
+function reportRow(title,subtitle,sources=[],arrow=''){
+ const el=text('div','','report-row');if(arrow)el.append(text('span',arrow,'report-arrow'));el.append(text('strong',title));if(subtitle)el.append(text('small',subtitle));reportSourceLinks(el,sources);return el;
+}
+function reportEmpty(parent,msg){parent.append(text('p',msg,'report-empty'))}
+function renderAnalysis(){
+ const n=nodes.get(analysisId),body=$('analysisBody');if(!$('analysisDialog').open||!n){if($('analysisDialog').open)$('analysisDialog').close();return}
+ const r=makeAnalysis(n);$('analysisStatus').textContent=r.pending?'Джерела ще перевіряються · довідка оновлюється':'Довідка за наявними записами · не повний реєстровий витяг';
+ $('copyCompanyCode').disabled=!validCode(n.code);
+ $('mediaSearch').href='https://www.google.com/search?q='+encodeURIComponent((validCode(n.code)?'"'+n.code+'" OR ':'')+'"'+n.label+'"');
+ const root=text('div','','report-root');root.append(text('strong',n.label),text('small',validCode(n.code)?'ЄДРПОУ '+n.code:'Міжнародна юридична особа'),text('small','Дата архіву ЄДР: '+(n.nationalDate||registryDate||'не встановлено дату')));
+ const grid=text('div','','report-grid'),roles=reportSection('Службові ролі в джерелах'),related=reportSection('Прямі корпоративні зв’язки');
+ for(const p of r.roles)roles.append(reportRow(p.name,p.roles.join(' · '),p.sources,'→ Посада за записами'));
+ if(!r.roles.length)reportEmpty(roles,'Не знайдено записів про службові ролі на карті.');
+ for(const c of r.related)related.append(reportRow(c.name,c.labels.join(' / '),c.sources,'↔ Зв’язок юридичних осіб'));
+ if(!r.related.length)reportEmpty(related,'Прямих корпоративних зв’язків на карті немає.');
+ grid.append(roles,related);
+ const possible=reportSection('Можливі зв’язки — потребують перевірки','possible');
+ if(r.candidates.length){const grouped=new Map();for(const c of r.candidates){if(!grouped.has(c.person))grouped.set(c.person,[]);grouped.get(c.person).push(c)}
+  for(const [name,items] of grouped){possible.append(text('h4',name+' · '+items.length+' компаній'));for(const c of items.slice(0,12))possible.append(reportRow(c.company,c.labels.join(' · '),c.sources,'⋯ Збіг ПІБ'));if(items.length>12)possible.append(text('p','Ще '+(items.length-12)+' збігів на карті.','note'))}
+ }else reportEmpty(possible,'На поточній карті немає розкритих збігів ПІБ, пов’язаних із підприємством. Це не підтверджує відсутність інших компаній.');
+ const contacts=reportSection('Оприлюднені реквізити підприємства');
+ if(!r.contactRows.length)reportEmpty(contacts,'Реквізити не отримано.');
+ for(const c of r.contactRows)contacts.append(reportRow(c.name,c.kind==='phone'?'Службовий телефон':'Публічна адреса',c.source));
+ for(const s of r.shared)contacts.append(reportRow(s.kind==='phone'?'Спільний службовий телефон':'Спільна адреса',s.companies.join('; '),[],'⋯ Збіг реквізитів'));
+ const attention=reportSection('На що звернути увагу','report-attention'),ul=document.createElement('ul');
+ for(const t of r.tips)ul.append(text('li',t));attention.append(ul);
+ const checks=reportSection('Перевірка джерел');for(const [label,status] of r.statuses)checks.append(reportRow(label,status));
+ const lower=text('div','','report-grid');lower.append(contacts,checks);body.replaceChildren(root,attention,grid,possible,lower);
+ const ev=$('analysisEvidence');ev.replaceChildren();
+ if(!r.evidence.length){ev.append(text('p','Судові документи і матеріали ЗМІ ще не додані. Це не означає відсутності справ чи публікацій.','report-court-note'))}
+ for(const item of r.evidence){const row=reportRow(item.title,item.kind==='court'?'Судове рішення · внесено вручну · '+(item.date||'дата не вказана'):'ЗМІ · внесено вручну · '+(item.date||'дата не вказана'),[{url:item.url,date:item.date}]);row.append(text('p',item.description,'report-court-note'),button('Вилучити запис',()=>{if(!confirm('Вилучити цей запис з локальної довідки?'))return;n.analysisEvidence=n.analysisEvidence.filter(x=>x.url!==item.url);save();renderAnalysis()},'wide'));ev.append(row)}
+}
+function openAnalysis(id){
+ const n=id?nodes.get(id):analysisCompany();if(!n||n.type!=='company'){notify('Спочатку знайдіть підприємство');return}
+ analysisId=n.id;const dialog=$('analysisDialog');$('evidenceForm').reset();$('evidenceDetails').open=false;if(!dialog.open)dialog.showModal();renderAnalysis();dialog.scrollTop=0;
+}
+function analysisText(r,forAI=false){
+ const lines=['007 Graph — аналітична довідка',companyDisplay(r.n),'Дата архіву ЄДР: '+(r.n.nationalDate||registryDate||'дата невідома'),'Стан: '+(r.pending?'джерела ще перевіряються':'на основі наявної схеми, не повний реєстровий витяг')];
+ const printSources=s=>unique((s||[]).filter(x=>x.url).map(x=>x.url+(x.date?' ('+x.date+')':''))).join('; ');
+ lines.push('','СЛУЖБОВІ РОЛІ');for(const x of r.roles)lines.push('- '+x.name+' — '+x.roles.join(', ')+'; '+printSources(x.sources));if(!r.roles.length)lines.push('Не знайдено у схемі.');
+ lines.push('','ПРЯМІ КОРПОРАТИВНІ ЗВ’ЯЗКИ');for(const x of r.related)lines.push('- '+x.name+' — '+x.labels.join('; ')+'; '+printSources(x.sources));if(!r.related.length)lines.push('Не знайдено у схемі.');
+ lines.push('','ЗБІГИ ПІБ — НЕ ПІДТВЕРДЖУЮТЬ ОСОБУ');for(const x of r.candidates)lines.push('- '+x.person+' → '+x.company+' — '+x.labels.join(', ')+'; '+printSources(x.sources));if(!r.candidates.length)lines.push('Не розкрито на схемі.');
+ if(!forAI){lines.push('','ПУБЛІЧНІ РЕКВІЗИТИ');for(const c of r.contactRows)lines.push('- '+c.name+'; '+printSources(c.source))}
+ lines.push('','СПІЛЬНІ РЕКВІЗИТИ (не доказ спільного контролю)');for(const c of r.shared)lines.push('- '+(c.kind==='phone'?'Службовий телефон':'Адреса')+' — '+c.companies.join('; '));
+ lines.push('','НА ЩО ЗВЕРНУТИ УВАГУ',...r.tips.map(t=>'- '+t),'','СУДОВІ РІШЕННЯ / ЗМІ (ручні записи)');
+ if(!r.evidence.length)lines.push('Не перевірено автоматично; немає доданих матеріалів.');
+ else for(const e of r.evidence)lines.push('- '+e.title+' | '+e.kind+' | '+e.date+' | '+e.url+' | '+e.description);
+ lines.push('','СТАН ДЖЕРЕЛ',...r.statuses.map(([a,b])=>a+': '+b));return lines.join('\n');
+}
+async function copyReport(value){try{await navigator.clipboard.writeText(value);notify('Скопійовано')}catch{const t=document.createElement('textarea');t.value=value;t.style.cssText='position:fixed;left:0;top:0;opacity:0;';$('analysisDialog').append(t);t.select();try{if(!document.execCommand('copy'))throw Error();notify('Скопійовано')}catch{notify('Не вдалося скопіювати')}finally{t.remove()}}}
+$('analysisReport').onclick=()=>openAnalysis();$('analysisTop').onclick=()=>openAnalysis();$('analysisClose').onclick=()=>$('analysisDialog').close();
+$('copyCompanyCode').onclick=()=>{const n=nodes.get(analysisId);if(validCode(n?.code))copyReport(n.code)};
+$('copyAnalysis').onclick=()=>{const n=nodes.get(analysisId);if(n)copyReport(analysisText(makeAnalysis(n)))};
+$('copyAIRequest').onclick=()=>{const n=nodes.get(analysisId);if(n)copyReport('Проаналізуй підприємство за наведеними відкритими корпоративними даними. Перевір офіційний ЄДРСР (https://reyestr.court.gov.ua/) за точним ЄДРПОУ та доступні публікації ЗМІ; використовуй лише законно доступні джерела, не обходь обмеження доступу. Якщо немає доступу або збігів — чітко повідом про це, не роби висновку про відсутність проваджень. Розділи встановлені факти, історичні записи, згадки, твердження сторін, непідтверджені збіги ПІБ. Для кожного судового документа зазнач номер справи, дату, вид рішення, роль юридичної особи, нейтральний короткий зміст і посилання. Не прирівнюй ухвалу або згадку до вини. Для медіа зазнач дату, першоджерело, наявні спростування. Не включай особисті телефони або адреси фізичних осіб. Видай українською зрозумілу схему корпоративних зв’язків і список «На що звернути увагу», без рейтингів ризику чи припущень про винуватість.\n\n'+analysisText(makeAnalysis(n),true))};
+$('evidenceKind').onchange=()=>{$('evidenceUrl').placeholder=$('evidenceKind').value==='court'?'https://reyestr.court.gov.ua/Review/…':'https://…'};
+$('evidenceForm').onsubmit=e=>{e.preventDefault();const n=nodes.get(analysisId);if(!n)return;const kind=$('evidenceKind').value,url=summaryLink($('evidenceUrl').value),title=$('evidenceTitle').value.trim().slice(0,180),description=$('evidenceText').value.trim().slice(0,1000),date=$('evidenceDate').value;
+ if(!url||!title||!description){notify('Заповніть посилання, заголовок і зміст');return}
+ if(kind==='court'){const u=new URL(url);if(!['reyestr.court.gov.ua','www.reyestr.court.gov.ua'].includes(u.hostname)||!/^\/Review\/\d+\/?$/i.test(u.pathname)){notify('Вкажіть посилання на конкретне рішення ЄДРСР');return}}
+ n.analysisEvidence=(n.analysisEvidence||[]).filter(x=>x.url!==url);n.analysisEvidence.push({kind,url,title,description,date});$('evidenceForm').reset();$('evidenceDetails').open=false;save();renderAnalysis();notify('Додано до локальної довідки')};
+
 function fact(parent,name,val){const div=document.createElement('div');div.append(text('small',name),text('strong',val||'Немає у доступному джерелі'));parent.append(div)}
 function makeResult(title,subtitle,fn){const row=text('div','','result'),desc=document.createElement('div');desc.append(text('strong',title),text('small',subtitle));row.append(desc,button('↗',fn));return row}
 function ubkiURL(code){return validCode(code)?'https://edrpou.ubki.ua/ua/'+code:'https://edrpou.ubki.ua/ua'}
@@ -167,7 +325,7 @@ function deletePart(n,branch=false){if(nodes.get(n.id)!==n)return;const removed=
 function renderInspector(){const p=$('inspector'),popup=$('detail'),n=nodes.get(selected);popup.hidden=!cardOpen||!n;if(!cardOpen||!n)return;const same=p.dataset.node===n.id,scroll=same?p.scrollTop:0,open=new Set(same?[...p.querySelectorAll('details[open]')].map(d=>d.querySelector('summary')?.textContent):[]);p.replaceChildren();p.dataset.node=n.id;$('objectKind').textContent=({company:'Підприємство',person:'Службова роль',phone:'Службовий телефон',address:'Адреса підприємства'})[n.type]||'Об’єкт';$('objectKind').style.color=n.type==='person'?personColors(n)[0]:'';p.append(text('div',n.label,'title'));const deleteTools=text('div','','actions-row');const del1=button('Видалити вузол',()=>deletePart(n,false),'wide'),del2=button('Видалити гілку',()=>deletePart(n,true),'wide');del1.style.color=del2.style.color='#ffabad';deleteTools.append(del1,del2);p.append(deleteTools);const facts=text('div','','facts');if(n.type==='company'&&!validCode(n.code)){p.append(foreignCard(n))}else if(n.type==='company'){const c=n.nationalRegistry||registry[n.code]||{};p.append(text('span','ЄДРПОУ '+n.code,'pill'));if(n.nationalRegistry||registry[n.code])p.append(text('span','ЄДР '+(n.nationalDate||registryDate||'без дати'),'pill'));
 const dirs=roleNames(c.directors),founders=roleNames(c.founders),profileDirectors=unique((n.smidaRoles||[]).filter(r=>r.profile&&/керівник|директор/iu.test(r.position)).map(r=>r.name));if(dirs.length&&dirs.length===founders.length&&dirs.every(d=>founders.some(f=>norm(d)===norm(f))))fact(facts,'Керівник і засновник',dirs.join('\n'));else{fact(facts,dirs.length?'Керівник':profileDirectors.length?'Керівник · SMIDA (профіль)':'Керівник',dirs.join('\n')||profileDirectors.join('\n'));fact(facts,'Засновники',founders.join('\n'))}const accountants=unique((n.smidaRoles||[]).filter(r=>/бухгалтер/iu.test(r.position)).map(r=>r.name+' · '+r.date));fact(facts,'Бухгалтер · опубліковані звіти SMIDA',accountants.join('\n')||'У перевірених звітах не знайдено');const contacts=Array.isArray(n.contacts)?n.contacts:[],addresses=contacts.filter(x=>x.kind==='address'),phones=contacts.filter(x=>x.kind==='phone');if(addresses.length)fact(facts,'Публічні адреси',addresses.map(x=>x.value).join('\n'));if(phones.length)fact(facts,'Службові телефони',phones.map(x=>x.value).join('\n'));if(!addresses.length&&!phones.length)fact(facts,'Публічні реквізити','Не знайдено');
 const actions=text('div','','actions-row');actions.append(button(n.registryExpanded?'↻ Оновити джерела':'Розкрити джерела',()=>{if(registry[n.code]&&!n.nationalRegistry)expandRegistry(n);fetchNational(n);fetchSmida(n);fetchPublicContacts(n,true);fetchNewSources(n,true);if(autoRun?.ids.has(n.id))autoExpandRoot(n);else {startAuto(n);autoExpandRoot(n)}},'primary wide'));
-const contactBtn=button(contactPending.has(n.id)?'Перевіряємо…':'Реквізити',()=>{fetchPublicContacts(n,true);fetchNewSources(n,true)},'wide');contactBtn.disabled=contactPending.has(n.id);actions.append(contactBtn);p.append(actions);p.append(facts);if(n.nationalStatus)p.append(text('p',n.nationalStatus,'note'));if(n.ubkiRoles?.length||n.ubkiOrgFounders?.length){const evidence=document.createElement('details');evidence.append(text('summary','УБКІ · внесено вручну'),link('Джерело досьє',ubkiURL(n.code)));const f=text('div','','facts');for(const r of n.ubkiRoles||[])fact(f,r.role,r.name);for(const r of n.ubkiOrgFounders||[])fact(f,'засновник · юридична особа',r.name+' · '+r.code);if(n.ubkiDate)fact(f,'Дата досьє',n.ubkiDate);evidence.append(f);p.append(evidence)}p.append(sourceCards(n),smidaCard(n));
+const contactBtn=button(contactPending.has(n.id)?'Перевіряємо…':'Реквізити',()=>{fetchPublicContacts(n,true);fetchNewSources(n,true)},'wide');contactBtn.disabled=contactPending.has(n.id);actions.append(contactBtn);p.append(actions,button('Аналітична довідка',()=>openAnalysis(n.id),'wide'));p.append(facts);if(n.nationalStatus)p.append(text('p',n.nationalStatus,'note'));if(n.ubkiRoles?.length||n.ubkiOrgFounders?.length){const evidence=document.createElement('details');evidence.append(text('summary','УБКІ · внесено вручну'),link('Джерело досьє',ubkiURL(n.code)));const f=text('div','','facts');for(const r of n.ubkiRoles||[])fact(f,r.role,r.name);for(const r of n.ubkiOrgFounders||[])fact(f,'засновник · юридична особа',r.name+' · '+r.code);if(n.ubkiDate)fact(f,'Дата досьє',n.ubkiDate);evidence.append(f);p.append(evidence)}p.append(sourceCards(n),smidaCard(n));
 if(n.contactStatus){const state=text('p',n.contactStatus.startsWith('Немає доступного')?'Prozorro · додаткові реквізити не отримано':n.contactStatus,'note');state.title=n.contactStatus;p.append(state)}
 if(contacts.length){p.append(text('h3','Джерела реквізитів'));const src=text('div','','results');for(const c of contacts){const group=text('div','','result');const desc=document.createElement('div');desc.append(text('strong',c.value));for(const [i,item] of (c.sources||[]).entries()){const a=link('Джерело '+(i+1)+(item.date?' · '+item.date:''),item.url);a.className='note';desc.append(a,document.createElement('br'))}group.append(desc);src.append(group)}p.append(src)}
 p.append(text('p','Лише офіційні контакти підприємства.','note'));
@@ -185,7 +343,7 @@ function monthData(month){if(!monthly.has(month))monthly.set(month,getJSON(base+
 function officePhone(cp){if(!cp||!cp.telephone)return '';const name=norm(cp.name);const office=/(канцеляр|приймальн|секретаріат|відділ|департамент|бухгалтері|офіс|служба|довідк|адміністраці|call.center|office|reception|department)/i.test(name);return office?phoneKey(cp.telephone):''}
 async function getPublicTender(id){if(!/^[a-f0-9]{32}$/i.test(id||''))throw Error('invalid tender id');const url='https://public-api.prozorro.gov.ua/api/2.5/tenders/'+id;try{return (await getJSON(url,5000)).data}catch{}return new Promise((resolve,reject)=>{const token=crypto.randomUUID().replaceAll('-',''),cb='graphPublicData',frame=document.createElement('iframe');frame.hidden=true;frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('aria-hidden','true');const done=(err,value)=>{clearTimeout(timer);window.removeEventListener('message',receive);frame.remove();err?reject(err):resolve(value)};const receive=e=>{if(e.source!==frame.contentWindow||e.origin!=='null'||e.data?.token!==token)return;if(e.data.error)done(Error('source unavailable'));else done(null,e.data.payload?.data)};window.addEventListener('message',receive);const timer=setTimeout(()=>done(Error('source timeout')),8000);const request=url+'?opt_jsonp='+cb;frame.srcdoc='<script>function '+cb+'(payload){parent.postMessage({token:'+JSON.stringify(token)+',payload:payload},"*")}<'+ '/script><script src="'+request+'" onerror="parent.postMessage({token:\''+token+'\',error:true},\'*\')"><'+'/script>';document.body.append(frame)})}
 async function fetchPublicContacts(n,interactive=false){if(contactPending.has(n.id)||!nodes.has(n.id))return;contactPending.add(n.id);n.contactStatus='Перевіряємо публічні реквізити…';if(selected===n.id)renderInspector();try{let found=0,queried=0;const seen=new Set();for(const month of (interactive?['2026-12','2026-11']:['2026-12'])){const d=await monthData(month);const rows=(d.records||[]).filter(r=>String(r.buyerEdrpou||'')===n.code||(r.winnerDetails||[]).some(w=>String(w.edrpou)===n.code)).filter(r=>/^[a-f0-9]{32}$/i.test(r.id||'')).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,2);for(const r of rows){if(!nodes.has(n.id))return;if(seen.has(r.id))continue;seen.add(r.id);let t;try{t=await getPublicTender(r.id);if(t)queried++}catch{continue}const orgs=[t?.procuringEntity,...(t?.contracts||[]).flatMap(x=>x.suppliers||[]),...(t?.awards||[]).flatMap(x=>x.suppliers||[])].filter(x=>x?.identifier?.scheme==='UA-EDR'&&String(x.identifier.id)===n.code&&x.kind!=='defense');const url='https://prozorro.gov.ua/uk/tender/'+encodeURIComponent(r.tenderID||t?.tenderID||''),date=r.createdAt||'';for(const org of orgs){if(org.address){const a=org.address;const addr=unique([a.postalCode,a.region,a.locality,a.streetAddress,a.countryName]).join(', ');if(a.streetAddress&&a.locality&&addr&&!/(?:\bapt\.?\s*\d|квартир|(?:^|[\s,])кв\.?\s*\d)/i.test(addr)&&addContact(n,'address',addr,url,date))found++}const phone=officePhone(org.contactPoint);if(phone&&addContact(n,'phone',phone,url,date))found++}}}n.contactStatus=found?'Знайдено оприлюднені реквізити (не обов’язково актуальні).':queried?'У перевірених публічних документах відповідні реквізити не знайдено.':'Немає доступного запису або джерело недоступне. Можна додати підтверджені реквізити вручну.'}catch{n.contactStatus='Джерело тимчасово недоступне. Спробуйте пізніше.'}finally{contactPending.delete(n.id);if(nodes.has(n.id)){update();if(interactive)fit()}}}
-function update(){ $('nodeCount').textContent=nodes.size;$('edgeCount').textContent=edges.size;$('empty').hidden=nodes.size>0;renderInspector();draw();save()}
+function update(){ $('nodeCount').textContent=nodes.size;$('edgeCount').textContent=edges.size;$('empty').hidden=nodes.size>0;renderInspector();draw();save();if($('analysisDialog').open)renderAnalysis()}
 function resize(){const r=stage.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);draw()}
 function screen(n){return {x:W/2+(n.x-view.x)*view.scale,y:H/2+(n.y-view.y)*view.scale}}
 function personColors(n){if(n.type!=='person')return [colors[n.type]];const roles=(n.roles||[]).join(' '),out=[];if(/керівник|директор/iu.test(roles))out.push(colors.director);if(/засновник/iu.test(roles))out.push(colors.founder);if(/бухгалтер/iu.test(roles))out.push(colors.accountant);return out.length?out:[colors.person]}
