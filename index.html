@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="uk" data-theme="dark">
+<html lang="uk" data-theme="dark" data-locked="true">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="007 HUB — особистий лаунчер проєктів."><meta name="color-scheme" content="dark light">
-<title>007 HUB</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script>
+<title>007 HUB</title><link rel="stylesheet" href="style.css?v=4"><script defer src="app.js?v=4"></script>
 </head>
 <body>
 <div class="wallpaper wall-a" aria-hidden="true"></div><div class="wallpaper wall-b" aria-hidden="true"></div><div class="shade" aria-hidden="true"></div>
@@ -13,6 +13,7 @@
  <div class="menu-head"><div class="wordmark">007 <span>HUB</span></div><button class="icon-btn" id="closeMenu" aria-label="Закрити меню">×</button></div>
  <button id="addProject" class="menu-row"><span class="menu-symbol">＋</span> Додати проєкт</button>
  <button id="editProjects" class="menu-row"><span class="menu-symbol">✎</span> Редагувати проєкти</button>
+ <button id="manualLock" class="menu-row"><span class="menu-symbol">🔒</span> Заблокувати екран</button>
  <button id="settingsBtn" class="menu-row"><span class="menu-symbol">⚙</span> Налаштування</button>
  <div class="menu-line"></div>
  <div class="menu-label">Оформлення</div>
@@ -32,9 +33,24 @@
  <div class="setting"><div><b>Автоматична зміна шпалер</b><small>Інтервал зміни фону</small></div><select id="wallInterval" aria-label="Інтервал зміни шпалер"><option value="0">Вимкнено</option><option value="15">15 сек</option><option value="30">30 сек</option><option value="60">1 хв</option><option value="300">5 хв</option></select></div>
  <div class="setting"><div><b>Розмір значків</b></div><select id="iconSize" aria-label="Розмір значків"><option value="regular">Великі</option><option value="xl">Дуже великі</option><option value="compact">Компактні</option></select></div>
  <div class="setting"><div><b>Шпалери</b></div><button id="settingsNext" class="secondary">Наступні</button></div>
+ <div class="setting"><div><b>PIN-код</b><small>Автоблокування через 15 хв. Сесія — до 12 год.</small></div><button id="changePinBtn" class="secondary">Змінити PIN</button></div>
  <div class="setting"><div><b>Резервна копія</b></div><button id="exportBtn" class="secondary">Експорт</button></div>
  <div class="setting"><div><b>Відновлення</b></div><button id="importBtn" class="secondary">Імпорт</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
  <small class="local-note">Проєкти та налаштування зберігаються у цьому браузері.</small>
+</dialog>
+<dialog class="lock-dialog" id="lockDialog" aria-labelledby="lockTitle">
+  <form id="pinForm" class="pin-form" autocomplete="off">
+    <div class="lock-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M20 29V19a12 12 0 0 1 24 0v10" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><rect x="12" y="26" width="40" height="31" rx="10" fill="currentColor" fill-opacity=".20" stroke="currentColor" stroke-width="2.5"/><circle cx="32" cy="39" r="3.5" fill="currentColor"/><path d="M32 42v6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <h2 id="lockTitle">007 HUB</h2>
+    <p id="lockSubtitle" class="lock-subtitle">Введіть PIN-код</p>
+    <label id="oldPinLabel" hidden>Поточний PIN<input id="oldPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="current-password" placeholder="••••"></label>
+    <label id="pinValueLabel"><span id="pinFieldText">PIN-код</span><input id="pinValue" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required autocomplete="current-password" placeholder="••••"></label>
+    <label id="pinRepeatLabel" hidden>Повторіть PIN<input id="pinRepeat" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" autocomplete="new-password" placeholder="••••"></label>
+    <p id="pinError" role="alert" aria-live="assertive" class="pin-error"></p>
+    <button id="pinSubmit" type="submit" class="primary wide">Розблокувати</button>
+    <button id="pinCancel" type="button" class="secondary wide" hidden>Скасувати</button>
+    <small id="pinHint" class="pin-hint">Автоблокування після 15 хв бездіяльності</small>
+  </form>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body></html>
