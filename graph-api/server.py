@@ -35,6 +35,7 @@ def name_ok(name):
     name = clean(name)
     return (2 <= len(name.split()) <= 5 and len(name) <= 100
             and not BUSINESS.search(name)
+            and not re.search(r'вакант|відсутн|не передбач|не признач|не застосов|не заповнен|немає|не має|нема[єє]|не обрано|не визначено|неможливо|невідомо|not applicable',name,re.I)
             and all(c.isalpha() or c in " -.'’ʼ" for c in name))
 
 def phone(v):
@@ -151,10 +152,11 @@ def parse_profile(html,code,url):
     if not name:name=fields.get('cкорочена назва') or fields.get('скорочена назва') or ''
     checked=date_now()
     roles=[]
-    for v in re.split(r'[;\n]',fields.get('керівник','')):
-        parts=v.split(',',1);n=clean(parts[0]);pos=clean(parts[1]) if len(parts)>1 else 'керівник'
-        if name_ok(n) and ROLE.search(pos):
-            roles.append({'name':n,'position':pos[:140],'date':checked,'url':url,'profile':True})
+    for field in ('керівник','головний бухгалтер','бухгалтер'):
+        for v in re.split(r'[;\n]',fields.get(field,'')):
+            parts=v.split(',',1);n=clean(parts[0]);pos=clean(parts[1]) if len(parts)>1 else field
+            if name_ok(n) and ROLE.search(pos):
+                roles.append({'name':n,'position':pos[:140],'date':checked,'url':url,'profile':True})
     return {'kind':'profile','url':url,'date':checked,'label':clean(name)[:300],'roles':roles[:8],
             'contact':contacts(fields.get('юридична адреса',''),fields.get('телефони',''))}
 
@@ -170,12 +172,23 @@ def read_report(report,code):
     office=next((row for group in tags(root,'DTSUROSOB_O') for row in tags(group,'row')),None)
     if office is not None:contact=contacts(office.get('E_ADRES'),office.get('E_PHONE'))
     seen=set()
+    def add_role(name,position,field):
+        name=clean(name);position=clean(position)[:140];k=(key(name),key(position))
+        if name_ok(name) and ROLE.search(position) and k not in seen:
+            seen.add(k)
+            roles.append({'name':name,'position':position,'date':report['date'],'url':report['url'],'field':field})
+    # Official NSSMC financial-report signature fields (order 55, FinRep XSD).
+    # Preserve the published spelling including initials. Never infer a full name
+    # from initials, extract related personal contacts, or treat a historic signature as current.
+    for row in tags(root,'row'):
+        for field,position in (('BUHG','головний бухгалтер · підпис фінзвітності'),('KERIVNYK','керівник · підпис фінзвітності')):
+            value=row.get(field)
+            if not value:
+                value=next((child.text for child in row if local(child.tag)==field),None)
+            if value:add_role(value,position,field)
     for group in tags(root,'DTSPERSON_P'):
         for row in tags(group,'row'):
-            name=clean(row.get('P_I_B'));position=clean(row.get('POSADA'))[:140]
-            k=(key(name),key(position))
-            if name_ok(name) and ROLE.search(position) and k not in seen:
-                seen.add(k);roles.append({'name':name,'position':position,'date':report['date'],'url':report['url']})
+            add_role(row.get('P_I_B'),row.get('POSADA'),'DTSPERSON_P')
     return {'kind':'report','url':report['url'],'date':report['date'],'label':clean(root.get('D_NAME'))[:300],'roles':roles[:40],'contact':contact}
 
 def gather(code):
@@ -187,12 +200,18 @@ def gather(code):
     try:
         reports,count=f2.result(timeout=10);result.update(indexOk=True,reports=reports,count=count)
     except Exception:reports=[]
-    # Two recent reports at most, and only if the public profile lacked relevant fields.
-    if not result['profileOk'] or not result['records'][0]['roles'] or not result['records'][0]['contact']:
+    # Search accountant signatures even when the issuer profile already has director/contacts.
+    # Keep the existing bounded two-report limit.
+    def complete():
+        fields=[r for rec in result['records'] for r in rec['roles']]
+        return (any(re.search(r'бухгалтер',r['position'],re.I) for r in fields)
+                and any(re.search(r'керівник|директор',r['position'],re.I) for r in fields)
+                and any(rec['contact'] for rec in result['records']))
+    if not complete():
         for r in reports[:2]:
             try:
                 parsed=read_report(r,code);result['records'].append(parsed);result['reportsRead']+=1
-                if parsed['roles'] and parsed['contact']:break
+                if complete():break
             except Exception:continue
     return result
 
@@ -251,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         p=urlsplit(self.path)
         if p.path in ('/','/health'):
-            self.reply(200,{'ok':True,'service':'007-Graph-API','version':'0.2.0','registryAvailable':os.path.isfile(REGISTRY_PATH)});return
+            self.reply(200,{'ok':True,'service':'007-Graph-API','version':'0.2.1','registryAvailable':os.path.isfile(REGISTRY_PATH)});return
         if p.path not in ('/api/smida','/api/registry'):
             self.reply(404,{'error':'not_found'});return
         if self.headers.get('Origin') not in (None,ORIGIN):
