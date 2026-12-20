@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="uk" data-theme="dark" data-locked="true">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="007 HUB — особистий лаунчер проєктів."><meta name="color-scheme" content="dark light">
+<title>007 HUB</title><link rel="stylesheet" href="style.css?v=6"><script defer src="app.js?v=6"></script>
+<style>
+.hub-refresh{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:650;font-size:13px;letter-spacing:.01em;border-radius:15px;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.home-refresh{position:fixed;right:max(18px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));z-index:20;padding:0 13px;color:#fff;background:rgba(10,23,39,.38);border:1px solid #ffffff60;-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);box-shadow:inset 0 1px 1px #ffffff3d,0 5px 20px #00102025}
+html[data-theme=light] .home-refresh{background:rgba(255,255,255,.56);color:#142439;border-color:#ffffff9c}html[data-locked=true] .home-refresh{visibility:hidden;pointer-events:none}
+.hub-refresh svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.hub-refresh .build{font-size:11px;font-weight:500;opacity:.72}.lock-refresh{align-self:center;color:var(--muted);text-decoration:none;padding:0 10px}
+@media(min-width:701px){.home-refresh{top:max(24px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right))}}
+</style>
+</head>
+<body>
+<div class="wallpaper wall-a" aria-hidden="true"></div><div class="wallpaper wall-b" aria-hidden="true"></div><div class="shade" aria-hidden="true"></div>
+<button class="menu-button" id="menuBtn" aria-label="Відкрити меню" aria-expanded="false"><span></span><span></span><span></span></button>
+<div id="menuBackdrop" class="menu-backdrop" hidden></div>
+<aside class="menu" id="menu" hidden aria-label="Меню 007 HUB">
+ <div class="menu-head"><div class="wordmark">007 <span>HUB</span></div><button class="icon-btn" id="closeMenu" aria-label="Закрити меню">×</button></div>
+ <button id="addProject" class="menu-row"><span class="menu-symbol">＋</span> Додати проєкт</button>
+ <button id="editProjects" class="menu-row"><span class="menu-symbol">✎</span> Редагувати проєкти</button>
+ <button id="manualLock" class="menu-row"><span class="menu-symbol">🔒</span> Заблокувати екран</button>
+ <button id="settingsBtn" class="menu-row"><span class="menu-symbol">⚙</span> Налаштування</button>
+ <div class="menu-line"></div>
+ <div class="menu-label">Оформлення</div>
+ <div class="theme-switch"><button data-theme-choice="light"><span>☀</span> Світла</button><button data-theme-choice="dark"><span>☾</span> Темна</button></div>
+ <button id="nextWallpaper" class="menu-row"><span class="menu-symbol">◉</span> Змінити шпалери</button>
+</aside>
+<a class="hub-refresh home-refresh" href="./index.html" data-refresh aria-label="Оновити 007 HUB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9"/></svg><span>Оновити</span><span class="build">v6</span></a>
+<main class="desktop"><div class="apps" id="apps" aria-label="Ваші проєкти"></div></main>
+<dialog id="manageDialog"><div class="dialog-header"><h2>Проєкти</h2><button type="button" class="icon-btn" data-close="manageDialog" aria-label="Закрити">×</button></div><div id="manageList"></div><button id="manageAdd" class="primary wide">＋ Додати проєкт</button></dialog>
+<dialog id="projectDialog"><form id="projectForm"><div class="dialog-header"><h2 id="dialogTitle">Додати проєкт</h2><button type="button" class="icon-btn" data-close="projectDialog" aria-label="Закрити">×</button></div>
+ <label>Назва<input id="projectName" required maxlength="70" placeholder="Назва проєкту"></label>
+ <label>Посилання<input id="projectUrl" type="url" placeholder="https://…" required></label>
+ <label>Значок<select id="projectIcon"><option value="clipboard">План</option><option value="chart">Закупівлі</option><option value="eye">Око</option><option value="database">База даних</option><option value="folder">Папка</option><option value="layers">Інше</option></select></label>
+ <label>Колір<select id="projectColor"><option value="blue">Синій</option><option value="green">Зелений</option><option value="purple">Фіолетовий</option><option value="amber">Золотий</option><option value="cyan">Бірюзовий</option></select></label>
+ <div class="icon-preview" id="iconPreview"></div>
+ <div class="actions"><button type="button" id="deleteProject" class="danger" hidden>Видалити</button><button type="submit" class="primary">Зберегти</button></div></form></dialog>
+<dialog id="settingsDialog"><div class="dialog-header"><h2>Налаштування</h2><button type="button" class="icon-btn" data-close="settingsDialog" aria-label="Закрити">×</button></div>
+ <div class="setting"><div><b>Автоматична зміна шпалер</b><small>Інтервал зміни фону</small></div><select id="wallInterval" aria-label="Інтервал зміни шпалер"><option value="0">Вимкнено</option><option value="15">15 сек</option><option value="30">30 сек</option><option value="60">1 хв</option><option value="300">5 хв</option></select></div>
+ <div class="setting"><div><b>Розмір значків</b></div><select id="iconSize" aria-label="Розмір значків"><option value="regular">Великі</option><option value="xl">Дуже великі</option><option value="compact">Компактні</option></select></div>
+ <div class="setting"><div><b>Шпалери</b></div><button id="settingsNext" class="secondary">Наступні</button></div>
+ <div class="setting"><div><b>PIN-код</b><small>Автоблокування через 15 хв. Сесія — до 12 год.</small></div><button id="changePinBtn" class="secondary">Змінити PIN</button></div>
+ <div class="setting"><div><b>Резервна копія</b></div><button id="exportBtn" class="secondary">Експорт</button></div>
+ <div class="setting"><div><b>Відновлення</b></div><button id="importBtn" class="secondary">Імпорт</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+ <small class="local-note">Проєкти та налаштування зберігаються у цьому браузері.</small>
+</dialog>
+<dialog class="lock-dialog" id="lockDialog" aria-labelledby="lockTitle">
+  <form id="pinForm" class="pin-form" autocomplete="off">
+    <div class="lock-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M20 29V19a12 12 0 0 1 24 0v10" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><rect x="12" y="26" width="40" height="31" rx="10" fill="currentColor" fill-opacity=".20" stroke="currentColor" stroke-width="2.5"/><circle cx="32" cy="39" r="3.5" fill="currentColor"/><path d="M32 42v6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <h2 id="lockTitle">007 HUB</h2>
+    <p id="lockSubtitle" class="lock-subtitle">Введіть PIN-код</p>
+    <label id="oldPinLabel" hidden>Поточний PIN<input id="oldPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="current-password" placeholder="••••"></label>
+    <label id="pinValueLabel"><span id="pinFieldText">PIN-код</span><input id="pinValue" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required autocomplete="current-password" placeholder="••••"></label>
+    <label id="pinRepeatLabel" hidden>Повторіть PIN<input id="pinRepeat" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" autocomplete="new-password" placeholder="••••"></label>
+    <p id="pinError" role="alert" aria-live="assertive" class="pin-error"></p>
+    <button id="pinSubmit" type="submit" class="primary wide">Розблокувати</button>
+    <button id="pinCancel" type="button" class="secondary wide" hidden>Скасувати</button>
+    <small id="pinHint" class="pin-hint">Автоблокування після 15 хв бездіяльності</small>
+    <a class="hub-refresh lock-refresh" href="./index.html" data-refresh aria-label="Оновити 007 HUB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9"/></svg><span>Оновити</span><span class="build">v6</span></a>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+document.querySelectorAll('[data-refresh]').forEach(link=>link.addEventListener('click',event=>{
+  event.preventDefault();const next=new URL('index.html',location.href);next.searchParams.set('refresh',String(Date.now()));location.replace(next.href);
+}));
+</script>
+</body></html>
