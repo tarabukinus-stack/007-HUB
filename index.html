@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="uk" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="007 HUB — особистий лаунчер проєктів."><meta name="color-scheme" content="dark light">
+<title>007 HUB</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script>
+</head>
+<body>
+<div class="wallpaper wall-a" aria-hidden="true"></div><div class="wallpaper wall-b" aria-hidden="true"></div><div class="shade" aria-hidden="true"></div>
+<button class="menu-button" id="menuBtn" aria-label="Відкрити меню" aria-expanded="false"><span></span><span></span><span></span></button>
+<div id="menuBackdrop" class="menu-backdrop" hidden></div>
+<aside class="menu" id="menu" hidden aria-label="Меню 007 HUB">
+ <div class="menu-head"><div class="wordmark">007 <span>HUB</span></div><button class="icon-btn" id="closeMenu" aria-label="Закрити меню">×</button></div>
+ <button id="addProject" class="menu-row"><span class="menu-symbol">＋</span> Додати проєкт</button>
+ <button id="editProjects" class="menu-row"><span class="menu-symbol">✎</span> Редагувати проєкти</button>
+ <button id="settingsBtn" class="menu-row"><span class="menu-symbol">⚙</span> Налаштування</button>
+ <div class="menu-line"></div>
+ <div class="menu-label">Оформлення</div>
+ <div class="theme-switch"><button data-theme-choice="light"><span>☀</span> Світла</button><button data-theme-choice="dark"><span>☾</span> Темна</button></div>
+ <button id="nextWallpaper" class="menu-row"><span class="menu-symbol">◉</span> Змінити шпалери</button>
+</aside>
+<main class="desktop"><div class="apps" id="apps" aria-label="Ваші проєкти"></div></main>
+<dialog id="manageDialog"><div class="dialog-header"><h2>Проєкти</h2><button type="button" class="icon-btn" data-close="manageDialog" aria-label="Закрити">×</button></div><div id="manageList"></div><button id="manageAdd" class="primary wide">＋ Додати проєкт</button></dialog>
+<dialog id="projectDialog"><form id="projectForm"><div class="dialog-header"><h2 id="dialogTitle">Додати проєкт</h2><button type="button" class="icon-btn" data-close="projectDialog" aria-label="Закрити">×</button></div>
+ <label>Назва<input id="projectName" required maxlength="70" placeholder="Назва проєкту"></label>
+ <label>Посилання<input id="projectUrl" type="url" placeholder="https://…" required></label>
+ <label>Значок<select id="projectIcon"><option value="clipboard">План</option><option value="chart">Закупівлі</option><option value="eye">Око</option><option value="database">База даних</option><option value="folder">Папка</option><option value="layers">Інше</option></select></label>
+ <label>Колір<select id="projectColor"><option value="blue">Синій</option><option value="green">Зелений</option><option value="purple">Фіолетовий</option><option value="amber">Золотий</option><option value="cyan">Бірюзовий</option></select></label>
+ <div class="icon-preview" id="iconPreview"></div>
+ <div class="actions"><button type="button" id="deleteProject" class="danger" hidden>Видалити</button><button type="submit" class="primary">Зберегти</button></div></form></dialog>
+<dialog id="settingsDialog"><div class="dialog-header"><h2>Налаштування</h2><button type="button" class="icon-btn" data-close="settingsDialog" aria-label="Закрити">×</button></div>
+ <div class="setting"><div><b>Автоматична зміна шпалер</b><small>Інтервал зміни фону</small></div><select id="wallInterval" aria-label="Інтервал зміни шпалер"><option value="0">Вимкнено</option><option value="15">15 сек</option><option value="30">30 сек</option><option value="60">1 хв</option><option value="300">5 хв</option></select></div>
+ <div class="setting"><div><b>Розмір значків</b></div><select id="iconSize" aria-label="Розмір значків"><option value="regular">Великі</option><option value="xl">Дуже великі</option><option value="compact">Компактні</option></select></div>
+ <div class="setting"><div><b>Шпалери</b></div><button id="settingsNext" class="secondary">Наступні</button></div>
+ <div class="setting"><div><b>Резервна копія</b></div><button id="exportBtn" class="secondary">Експорт</button></div>
+ <div class="setting"><div><b>Відновлення</b></div><button id="importBtn" class="secondary">Імпорт</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+ <small class="local-note">Проєкти та налаштування зберігаються у цьому браузері.</small>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body></html>

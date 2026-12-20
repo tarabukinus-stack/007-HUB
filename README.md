@@ -1,1 +1,11 @@
-# 007-HUB
+# 007 HUB
+
+Minimal browser-based launcher for Plan, Закупівлі and Око Бога. Static HTML, CSS and JavaScript with local wallpaper assets. No API key or server required.
+
+## GitHub Pages
+
+Upload the contents of this directory to the root of the repository. In Settings → Pages, use Deploy from a branch → main / (root), where available. Repository visibility and access to Pages depend on the account plan; do not make a private project public unless intended.
+
+## Local use
+
+Open index.html or serve the directory with any static HTTP server. Custom projects and preferences are stored in localStorage for each browser and origin; use the built-in export/import to transfer settings between the original ChatGPT Site and GitHub Pages.
