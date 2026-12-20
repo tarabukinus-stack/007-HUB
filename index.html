@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="007 HUB — особистий лаунчер проєктів."><meta name="color-scheme" content="dark light">
-<title>007 HUB</title><link rel="stylesheet" href="style.css?v=6"><script defer src="app.js?v=6"></script>
+<title>007 HUB</title><link rel="stylesheet" href="style.css?v=7"><script defer src="app.js?v=7"></script>
 <style>
 .hub-refresh{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:650;font-size:13px;letter-spacing:.01em;border-radius:15px;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .home-refresh{position:fixed;right:max(18px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));z-index:20;padding:0 13px;color:#fff;background:rgba(10,23,39,.38);border:1px solid #ffffff60;-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);box-shadow:inset 0 1px 1px #ffffff3d,0 5px 20px #00102025}
@@ -27,13 +27,13 @@ html[data-theme=light] .home-refresh{background:rgba(255,255,255,.56);color:#142
  <div class="theme-switch"><button data-theme-choice="light"><span>☀</span> Світла</button><button data-theme-choice="dark"><span>☾</span> Темна</button></div>
  <button id="nextWallpaper" class="menu-row"><span class="menu-symbol">◉</span> Змінити шпалери</button>
 </aside>
-<a class="hub-refresh home-refresh" href="./index.html" data-refresh aria-label="Оновити 007 HUB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9"/></svg><span>Оновити</span><span class="build">v6</span></a>
+<a class="hub-refresh home-refresh" href="./index.html" data-refresh aria-label="Оновити 007 HUB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9"/></svg><span>Оновити</span><span class="build">v7</span></a>
 <main class="desktop"><div class="apps" id="apps" aria-label="Ваші проєкти"></div></main>
 <dialog id="manageDialog"><div class="dialog-header"><h2>Проєкти</h2><button type="button" class="icon-btn" data-close="manageDialog" aria-label="Закрити">×</button></div><div id="manageList"></div><button id="manageAdd" class="primary wide">＋ Додати проєкт</button></dialog>
 <dialog id="projectDialog"><form id="projectForm"><div class="dialog-header"><h2 id="dialogTitle">Додати проєкт</h2><button type="button" class="icon-btn" data-close="projectDialog" aria-label="Закрити">×</button></div>
  <label>Назва<input id="projectName" required maxlength="70" placeholder="Назва проєкту"></label>
  <label>Посилання<input id="projectUrl" type="url" placeholder="https://…" required></label>
- <label>Значок<select id="projectIcon"><option value="clipboard">План</option><option value="chart">Закупівлі</option><option value="eye">Око</option><option value="database">База даних</option><option value="folder">Папка</option><option value="layers">Інше</option></select></label>
+ <label>Значок<select id="projectIcon"><option value="clipboard">План</option><option value="chart">Закупівлі</option><option value="eye">Око</option><option value="graph">007 Graph</option><option value="database">База даних</option><option value="folder">Папка</option><option value="layers">Інше</option></select></label>
  <label>Колір<select id="projectColor"><option value="blue">Синій</option><option value="green">Зелений</option><option value="purple">Фіолетовий</option><option value="amber">Золотий</option><option value="cyan">Бірюзовий</option></select></label>
  <div class="icon-preview" id="iconPreview"></div>
  <div class="actions"><button type="button" id="deleteProject" class="danger" hidden>Видалити</button><button type="submit" class="primary">Зберегти</button></div></form></dialog>
@@ -58,7 +58,7 @@ html[data-theme=light] .home-refresh{background:rgba(255,255,255,.56);color:#142
     <button id="pinSubmit" type="submit" class="primary wide">Розблокувати</button>
     <button id="pinCancel" type="button" class="secondary wide" hidden>Скасувати</button>
     <small id="pinHint" class="pin-hint">Автоблокування після 15 хв бездіяльності</small>
-    <a class="hub-refresh lock-refresh" href="./index.html" data-refresh aria-label="Оновити 007 HUB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9"/></svg><span>Оновити</span><span class="build">v6</span></a>
+    <a class="hub-refresh lock-refresh" href="./index.html" data-refresh aria-label="Оновити 007 HUB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9"/></svg><span>Оновити</span><span class="build">v7</span></a>
   </form>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
