@@ -340,7 +340,7 @@ lei_cache,lei_events,lei_lock,lei_slots=OrderedDict(),deque(),threading.Lock(),t
 # XLSX contents are processed once per service process, never downloaded for every query.
 xlsx_ns='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 treasury_lock=threading.Lock()
-treasury_state={'status':'idle','count':0,'retry':0}
+treasury_state={'status':'idle','count':0,'retry':0,'columns':[],'addresses':0,'phones':0}
 treasury_path=os.path.join(tempfile.gettempdir(),'007-treasury-20261201.sqlite')
 def xlsx_col(ref):
     chars=re.match(r'[A-Z]+',ref or '')
@@ -382,12 +382,13 @@ def xlsx_rows(raw):
                         c=col(lambda v:'єдрпоу' in v and ('рнокпп' in v or v in ('єдрпоу','код єдрпоу','код за єдрпоу')) and 'вищестоящ' not in v)
                         n=col(lambda v:'повне найменування' in v or v=='найменування')
                         if c is not None and n is not None:
+                            with treasury_lock:treasury_state['columns']=list(cols.values())[:35]
                             header={'code':c,'name':n,'parent':col(lambda v:'єдрпоу' in v and 'вищестоящ' in v),
                                     'parentName':col(lambda v:('назва' in v or 'найменування' in v) and 'вищестоящ' in v),
-                                    'address':col(lambda v:v=='адреса' or 'місцезнаходження' in v),
+                                    'address':col(lambda v:'адреса' in v or 'місцезнаходження' in v),
                                     'postal':col(lambda v:'поштовий індекс' in v),'area':col(lambda v:'міжміський' in v),
-                                    'phone1':col(lambda v:'телефону 1' in v),'phone2':col(lambda v:'телефону 2' in v),
-                                    'kind':col(lambda v:'розпорядник/одержувач' in v)}
+                                    'phone1':col(lambda v:bool(re.search(r'телефон(?:у)?\s*(?:№\s*)?1\b',v))),'phone2':col(lambda v:bool(re.search(r'телефон(?:у)?\s*(?:№\s*)?2\b',v))),
+                                    'kind':col(lambda v:('розпорядник' in v and 'одержувач' in v) or v=='тип установи')}
                         continue
                     yield {k:row.get(i,'') for k,i in header.items()}
 def organization_code(s):
@@ -409,7 +410,7 @@ def treasury_build():
                 item=next(i for i in z.infolist() if i.filename.lower().endswith('.xlsx') and i.file_size<=35_000_000)
                 raw=z.read(item)
         if os.path.exists(tmp):os.unlink(tmp)
-        count=0
+        count=0;addresses=0;phones=0
         with sqlite3.connect(tmp) as db:
             db.execute('CREATE TABLE t(code TEXT,name TEXT,parent TEXT,parent_name TEXT,address TEXT,phone1 TEXT,phone2 TEXT,kind TEXT)')
             batch=[]
@@ -419,7 +420,9 @@ def treasury_build():
                 addr=safe_text(r['address'])
                 if HOUSE.search(addr) or len(addr)<10:addr=''
                 if addr and r['postal'] and re.fullmatch(r'\d{4,5}',r['postal']) and r['postal'] not in addr:addr=r['postal'].zfill(5)+', '+addr
-                batch.append((code,safe_text(r['name'],400),organization_code(r['parent']),safe_text(r['parentName'],400),addr,treasury_phone(r['area'],r['phone1']),treasury_phone(r['area'],r['phone2']),safe_text(r['kind'],60)))
+                p1=treasury_phone(r['area'],r['phone1']);p2=treasury_phone(r['area'],r['phone2'])
+                addresses+=bool(addr);phones+=bool(p1 or p2)
+                batch.append((code,safe_text(r['name'],400),organization_code(r['parent']),safe_text(r['parentName'],400),addr,p1,p2,safe_text(r['kind'],60)))
                 count+=1
                 if len(batch)>=1000:db.executemany('INSERT INTO t VALUES(?,?,?,?,?,?,?,?)',batch);batch=[]
                 if count>260_000:raise ValueError('Row limit')
@@ -427,7 +430,7 @@ def treasury_build():
             if count<100:raise ValueError('Unexpected treasury format')
             db.execute('CREATE INDEX t_code ON t(code)');db.execute('CREATE INDEX t_parent ON t(parent)')
         os.replace(tmp,treasury_path)
-        with treasury_lock:treasury_state.update(status='ready',count=count)
+        with treasury_lock:treasury_state.update(status='ready',count=count,addresses=addresses,phones=phones)
     except Exception as e:
         # Report the stage, not the source records.
         print('Treasury import:',type(e).__name__,str(e)[:120],flush=True)
@@ -472,7 +475,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         p=urlsplit(self.path)
         if p.path in ('/','/health'):
-            self.reply(200,{'ok':True,'service':'007-Graph-API','version':'0.2.3','registryAvailable':os.path.isfile(REGISTRY_PATH),'treasuryStatus':treasury_state['status'],'treasuryRows':treasury_state['count']});return
+            self.reply(200,{'ok':True,'service':'007-Graph-API','version':'0.2.4','registryAvailable':os.path.isfile(REGISTRY_PATH),'treasuryStatus':treasury_state['status'],'treasuryRows':treasury_state['count'],'treasuryColumns':treasury_state['columns'],'treasuryAddressRows':treasury_state['addresses'],'treasuryPhoneRows':treasury_state['phones']});return
         if p.path not in ('/api/smida','/api/registry','/api/gleif','/api/treasury'):
             self.reply(404,{'error':'not_found'});return
         if self.headers.get('Origin') not in (None,ORIGIN):
