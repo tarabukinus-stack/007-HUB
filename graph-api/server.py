@@ -252,74 +252,206 @@ def registry_query(code):
         result.update(name=row[0],roles=records,orgFounders=orgs,orgChildren=children,otherFounders=other)
         return result
 
-# Open corporate tax-register adapter. Token is server-side only.
-DPS_ROOT='https://cabinet.tax.gov.ua/ws/api/public/registers/'
-DPS_TOKEN=os.environ.get('DPS_PUBLIC_TOKEN','').strip()
-DPS_SOURCE='https://cabinet.tax.gov.ua/help/api-registers.html'
-tax_cache=OrderedDict()
-tax_events=deque()
-tax_lock=threading.Lock()
-tax_slots=threading.BoundedSemaphore(1)
-TAX_MAX_PER_DAY=180
-class TaxNoRedirect(HTTPRedirectHandler):
-    def redirect_request(self,req,fp,code,msg,hdrs,newurl):
-        raise ValueError('Unexpected tax API redirect')
-tax_opener=build_opener(TaxNoRedirect())
-def tax_rows(value):
-    if isinstance(value,list):return [v for v in value[:30] if isinstance(v,dict)]
-    if isinstance(value,dict):return [value]
-    return []
-def tax_code(value):
-    raw=str(value or '').strip()
-    if not re.fullmatch(r'\d{1,8}',raw):return ''
-    return raw.zfill(8)
-def tax_field(value,limit=300):
-    if not isinstance(value,(str,int,float)) or isinstance(value,bool):return ''
-    return clean(str(value))[:limit]
-def tax_post(path,params):
-    if path not in ('registration','pdv_act/list','ev'):raise ValueError('Invalid tax endpoint')
-    with tax_lock:
-        now=time.monotonic()
-        while tax_events and now-tax_events[0]>=86400:tax_events.popleft()
-        if len(tax_events)>=TAX_MAX_PER_DAY:raise RuntimeError('Tax query budget exhausted')
-        tax_events.append(now)
-    body=json.dumps({**params,'token':DPS_TOKEN},ensure_ascii=False).encode('utf-8')
-    req=Request(DPS_ROOT+path,data=body,headers={'Content-Type':'application/json','Accept':'application/json','User-Agent':'007-Graph/0.4 public company lookup'},method='POST')
-    with tax_opener.open(req,timeout=8) as response:
-        raw=response.read(524289)
-        if len(raw)>524288:raise ValueError('Tax response too large')
-        return json.loads(raw)
-def company_in_registry(code):
-    if not os.path.isfile(REGISTRY_PATH):return False
+
+# Public organization sources. No tokens, personal accounts or personal identifiers.
+import io, zipfile, tempfile
+GLEIF='https://api.gleif.org/api/v1/lei-records'
+TREASURY_PAGE='https://www.treasury.gov.ua/unifie-register-search'
+TREASURY_FILE='https://www.treasury.gov.ua/storage/app/sites/1/uploaded-files/er_changes_20261201.xlsx'
+TREASURY_ZIP='https://data.gov.ua/dataset/8df43bdf-4417-42b4-bc50-bd296af4058e/resource/a74eda20-b993-4e12-a272-fa458d01038a/download/er_changes_20261201.zip'
+TREASURY_DATE='2026-12-01'
+LEI=re.compile(r'^[A-Z0-9]{20}$')
+UA_AUTH={'RA000567','RA001027'}
+def organization_exists(code):
+    if not CODE.fullmatch(code) or not os.path.isfile(REGISTRY_PATH):return False
     with sqlite3.connect('file:'+REGISTRY_PATH+'?mode=ro&immutable=1',uri=True,timeout=2) as db:
         return db.execute('SELECT 1 FROM company WHERE code=?',(int(code),)).fetchone() is not None
-def tax_query(code):
-    out={'code':code,'configured':bool(DPS_TOKEN),'source':DPS_SOURCE,'checkedAt':date_now(),'registration':None,'vat':[],'insurance':None,'statuses':{}}
-    if not DPS_TOKEN:return out
-    if not company_in_registry(code):
-        out['statuses']['company']='not_registered_in_legal_entity_index';return out
-    # Only exact corporate code, no searches by individuals or their identifiers.
-    specs=[('registration','registration',{'tins':code,'name':None},'TIN_S'),
-           ('vat','pdv_act/list',{'kodPdvList':None,'tinList':code,'name':None},'tin'),
-           ('insurance','ev',{'tin':code,'name':None},'TIN_S')]
-    for kind,path,params,code_key in specs:
-        try:
-            data=tax_post(path,params)
-            rows=[r for r in tax_rows(data) if tax_code(r.get(code_key))==code]
-            if not rows:
-                out['statuses'][kind]='no_exact_record' if isinstance(data,list) else 'unconfirmed_response';continue
-            out['statuses'][kind]='ok'
-            if kind=='registration':
-                r=rows[0];addr=tax_field(r.get('ADRESS'),300)
-                # Omit flat/apartment addresses and accept only published corporate addresses.
-                if len(addr)<10 or HOUSE.search(addr) or re.search(r'\b(?:кв|квартира)\s*[(№.]',addr,re.I):addr=''
-                out[kind]={'name':tax_field(r.get('FULL_NAME')),'address':addr,'registrationDate':tax_field(r.get('D_REG_STI'),40),'office':tax_field(r.get('C_STI_MAIN_NAME')),'statusCode':tax_field(r.get('C_STAN'),20),'foreignTradeCode':tax_field(r.get('VED_LIC'),20)}
-            elif kind=='vat':
-                out[kind]=[{'registrationDate':tax_field(r.get('datReestr'),40),'cancellationDate':tax_field(r.get('datAnul'),40),'status':tax_field(r.get('kodPid'),200),'reason':tax_field(r.get('kodAnul'),200)} for r in rows[:15]]
-            else:
-                r=rows[0];out[kind]={'registrationDate':tax_field(r.get('DATE_ACC_ERS'),40),'deregistrationDate':tax_field(r.get('DATE_DCC_ERS'),40),'kved':tax_field(r.get('KVED'),30),'office':tax_field(r.get('C_STI_MAIN_NAME'))}
+def public_allowed(url):
+    p=urlsplit(url)
+    if p.scheme!='https' or p.port not in (None,443) or p.username or p.password:return False
+    if p.hostname=='api.gleif.org':
+        return bool(re.fullmatch(r'/api/v1/lei-records(?:/[A-Z0-9]{20}(?:/(?:direct-parent|ultimate-parent|direct-children))?)?',p.path))
+    return url in (TREASURY_FILE,TREASURY_ZIP)
+class PublicRedirect(HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,hdrs,newurl):
+        if not public_allowed(newurl):raise ValueError('Unexpected redirect')
+        return super().redirect_request(req,fp,code,msg,hdrs,newurl)
+public_opener=build_opener(PublicRedirect())
+def public_bytes(url,limit,timeout=10):
+    if not public_allowed(url):raise ValueError('Unexpected source')
+    req=Request(url,headers={'User-Agent':'007-Graph/0.4 public corporate information','Accept':'*/*'})
+    with public_opener.open(req,timeout=timeout) as response:
+        data=response.read(limit+1)
+        if len(data)>limit:raise ValueError('Source exceeds size limit')
+        return data
+def lei_json(url):
+    return json.loads(public_bytes(url,1_500_000,8))
+def safe_text(v,n=300):
+    return clean(v)[:n] if isinstance(v,(str,int,float)) and not isinstance(v,bool) else ''
+def lei_record(r):
+    if not isinstance(r,dict) or r.get('type')!='lei-records':return None
+    a=r.get('attributes') or {}; e=a.get('entity') or {}; reg=a.get('registration') or {}
+    lei=a.get('lei','')
+    if not LEI.fullmatch(lei) or r.get('id')!=lei:return None
+    name=safe_text((e.get('legalName') or {}).get('name'),400)
+    if not name:return None
+    country=safe_text((e.get('legalAddress') or {}).get('country'),2)
+    if not re.fullmatch('[A-Z]{2}',country):return None
+    registered=safe_text(e.get('registeredAs'),50)
+    edrpou=registered if country=='UA' and e.get('jurisdiction')=='UA' and (e.get('registeredAt') or {}).get('id') in UA_AUTH and CODE.fullmatch(registered) else ''
+    addr=e.get('legalAddress') or {}; parts=[addr.get('postalCode'),addr.get('city'),*(addr.get('addressLines') or [])]
+    address=', '.join(dict.fromkeys(safe_text(x) for x in parts if safe_text(x)))
+    if len(address)>300 or HOUSE.search(address):address=''
+    return {'lei':lei,'name':name,'country':country,'edrpou':edrpou,'registryId':registered,
+            'address':address,'entityStatus':safe_text(e.get('status'),30),'leiStatus':safe_text(reg.get('status'),30),
+            'date':safe_text(reg.get('lastUpdateDate'),10),'url':GLEIF+'/'+lei}
+def gleif_query(code):
+    out={'code':code,'status':'not_found','records':[],'relations':[],'checkedAt':date_now()}
+    if not organization_exists(code):
+        out['status']='not_in_company_index';return out
+    d=lei_json(GLEIF+'?'+urlencode({'filter[entity.registeredAs]':code,'filter[entity.legalAddress.country]':'UA','page[size]':5}))
+    if not isinstance(d.get('data'),list):raise ValueError('Unexpected LEI result')
+    for raw in d['data'][:5]:
+        rec=lei_record(raw)
+        if not rec or rec['edrpou']!=code:continue
+        out['records'].append(rec)
+        # Do not assert current relationships from expired LEI registrations.
+        if rec['leiStatus']!='ISSUED' or rec['entityStatus']!='ACTIVE':continue
+        links=raw.get('relationships') or {}
+        for field,rel,kind in [('direct-parent','direct-parent','parent'),('ultimate-parent','ultimate-parent','ultimate'),('direct-children','direct-children','child')]:
+            l=(links.get(field) or {}).get('links') or {}
+            p=GLEIF+'/'+rec['lei']+'/'+rel
+            if l.get('lei-record' if kind!='child' else 'related')!=p:continue
+            try:
+                response=lei_json(p+('?page%5Bsize%5D=8' if kind=='child' else ''))
+                values=response.get('data')
+                if isinstance(values,dict):values=[values]
+                if not isinstance(values,list):continue
+                for v in values[:8]:
+                    item=lei_record(v)
+                    if item and item['lei']!=rec['lei'] and item['entityStatus']=='ACTIVE':
+                        out['relations'].append({'kind':kind,'entity':item,'source':p,'date':out['checkedAt']})
+            except Exception:out['partial']=True
+        break
+    if out['records']:out['status']='ok'
+    return out
+lei_cache,lei_events,lei_lock,lei_slots=OrderedDict(),deque(),threading.Lock(),threading.BoundedSemaphore(2)
+
+# XLSX contents are processed once per service process, never downloaded for every query.
+xlsx_ns='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+treasury_lock=threading.Lock()
+treasury_state={'status':'idle','count':0,'retry':0}
+treasury_path=os.path.join(tempfile.gettempdir(),'007-treasury-20261201.sqlite')
+def xlsx_col(ref):
+    chars=re.match(r'[A-Z]+',ref or '')
+    if not chars:return -1
+    n=0
+    for c in chars.group():n=n*26+ord(c)-64
+    return n-1
+def xlsx_text(elem):
+    return ''.join(x.text or '' for x in elem.iter(xlsx_ns+'t'))
+def xlsx_rows(raw):
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        if 'xl/workbook.xml' not in z.namelist():raise ValueError('Not xlsx')
+        if sum(i.file_size for i in z.infolist())>180_000_000:raise ValueError('Workbook too large')
+        strings=[]
+        if 'xl/sharedStrings.xml' in z.namelist():
+            with z.open('xl/sharedStrings.xml') as stream:
+                for _,elem in ET.iterparse(stream,events=('end',)):
+                    if elem.tag==xlsx_ns+'si':
+                        strings.append(xlsx_text(elem)[:500]);elem.clear()
+                        if len(strings)>500_000:raise ValueError('String limit')
+        for sheet in sorted(x for x in z.namelist() if re.fullmatch(r'xl/worksheets/sheet\d+\.xml',x)):
+            with z.open(sheet) as stream:
+                header=None
+                for _,elem in ET.iterparse(stream,events=('end',)):
+                    if elem.tag!=xlsx_ns+'row':continue
+                    row={}
+                    for cell in elem.findall(xlsx_ns+'c'):
+                        idx=xlsx_col(cell.get('r'));v=cell.findtext(xlsx_ns+'v','');typ=cell.get('t')
+                        if typ=='s':
+                            try:v=strings[int(v)]
+                            except (ValueError,IndexError):v=''
+                        elif typ=='inlineStr':v=xlsx_text(cell)
+                        if idx>=0:row[idx]=clean(v)
+                    elem.clear()
+                    if not header:
+                        # Locate explicit headings rather than assuming fixed column positions.
+                        cols={i:key(v) for i,v in row.items()}
+                        def col(pred):return next((i for i,v in cols.items() if pred(v)),None)
+                        c=col(lambda v:'єдрпоу' in v and ('рнокпп' in v or v in ('єдрпоу','код єдрпоу','код за єдрпоу')) and 'вищестоящ' not in v)
+                        n=col(lambda v:'повне найменування' in v or v=='найменування')
+                        if c is not None and n is not None:
+                            header={'code':c,'name':n,'parent':col(lambda v:'єдрпоу' in v and 'вищестоящ' in v),
+                                    'parentName':col(lambda v:('назва' in v or 'найменування' in v) and 'вищестоящ' in v),
+                                    'address':col(lambda v:v=='адреса' or 'місцезнаходження' in v),
+                                    'postal':col(lambda v:'поштовий індекс' in v),'area':col(lambda v:'міжміський' in v),
+                                    'phone1':col(lambda v:'телефону 1' in v),'phone2':col(lambda v:'телефону 2' in v),
+                                    'kind':col(lambda v:'розпорядник/одержувач' in v)}
+                        continue
+                    yield {k:row.get(i,'') for k,i in header.items()}
+def organization_code(s):
+    s=clean(s)
+    return s.zfill(8) if re.fullmatch(r'\d{4,8}',s) and int(s)>0 else ''
+def treasury_phone(area,number):
+    d=re.sub(r'\D','',number)
+    if len(d)<9 and area:d=re.sub(r'\D','',area)+d
+    p=phone(d)
+    # Only fixed-line corporate telephone numbers in the public register.
+    return p if re.fullmatch(r'\+380(?:3[1-8]|4[1-8]|5[1-7]|6[12459])[0-9]{7}',p) else ''
+def treasury_build():
+    tmp=treasury_path+'.tmp'
+    try:
+        try:raw=public_bytes(TREASURY_FILE,35_000_000,20)
         except Exception:
-            out['statuses'][kind]='unavailable'
+            archive=public_bytes(TREASURY_ZIP,35_000_000,20)
+            with zipfile.ZipFile(io.BytesIO(archive)) as z:
+                item=next(i for i in z.infolist() if i.filename.lower().endswith('.xlsx') and i.file_size<=35_000_000)
+                raw=z.read(item)
+        if os.path.exists(tmp):os.unlink(tmp)
+        count=0
+        with sqlite3.connect(tmp) as db:
+            db.execute('CREATE TABLE t(code TEXT,name TEXT,parent TEXT,parent_name TEXT,address TEXT,phone1 TEXT,phone2 TEXT,kind TEXT)')
+            batch=[]
+            for r in xlsx_rows(raw):
+                code=organization_code(r['code'])
+                if not code or not r['name'] or re.match(r'^(?:ФОП|ФІЗИЧНА ОСОБА)',r['name'],re.I):continue
+                addr=safe_text(r['address'])
+                if HOUSE.search(addr) or len(addr)<10:addr=''
+                if addr and r['postal'] and re.fullmatch(r'\d{4,5}',r['postal']) and r['postal'] not in addr:addr=r['postal'].zfill(5)+', '+addr
+                batch.append((code,safe_text(r['name'],400),organization_code(r['parent']),safe_text(r['parentName'],400),addr,treasury_phone(r['area'],r['phone1']),treasury_phone(r['area'],r['phone2']),safe_text(r['kind'],60)))
+                count+=1
+                if len(batch)>=1000:db.executemany('INSERT INTO t VALUES(?,?,?,?,?,?,?,?)',batch);batch=[]
+                if count>260_000:raise ValueError('Row limit')
+            if batch:db.executemany('INSERT INTO t VALUES(?,?,?,?,?,?,?,?)',batch)
+            if count<100:raise ValueError('Unexpected treasury format')
+            db.execute('CREATE INDEX t_code ON t(code)');db.execute('CREATE INDEX t_parent ON t(parent)')
+        os.replace(tmp,treasury_path)
+        with treasury_lock:treasury_state.update(status='ready',count=count)
+    except Exception as e:
+        # Report the stage, not the source records.
+        print('Treasury import:',type(e).__name__,str(e)[:120],flush=True)
+        try:os.unlink(tmp)
+        except OSError:pass
+        with treasury_lock:treasury_state.update(status='unavailable',count=0,retry=time.monotonic()+1200)
+def treasury_query(code):
+    out={'code':code,'status':'not_in_company_index','source':TREASURY_PAGE,'sourceDate':TREASURY_DATE,'records':[],'relations':[]}
+    if not organization_exists(code):return out
+    with treasury_lock:
+        if treasury_state['status']=='idle' or (treasury_state['status']=='unavailable' and time.monotonic()>=treasury_state['retry']):
+            treasury_state['status']='loading';threading.Thread(target=treasury_build,daemon=True).start()
+        status=treasury_state['status']
+    out['status']=status
+    if status!='ready':return out
+    with sqlite3.connect('file:'+treasury_path+'?mode=ro&immutable=1',uri=True) as db:
+        rows=list(db.execute('SELECT name,parent,parent_name,address,phone1,phone2,kind FROM t WHERE code=? LIMIT 15',(code,)))
+        for name,parent,pname,addr,p1,p2,kind in rows:
+            out['records'].append({'name':name,'address':addr,'phones':list(dict.fromkeys(p for p in (p1,p2) if p)),'kind':kind})
+            if parent and parent!=code and organization_exists(parent):
+                out['relations'].append({'code':parent,'name':pname,'kind':'parent'})
+        for c,n in db.execute('SELECT DISTINCT code,name FROM t WHERE parent=? AND code<>? ORDER BY code LIMIT 12',(code,code)):
+            if organization_exists(c):out['relations'].append({'code':c,'name':n,'kind':'child'})
+    out['status']='ok' if out['records'] or out['relations'] else 'not_found'
     return out
 
 class Handler(BaseHTTPRequestHandler):
@@ -340,33 +472,36 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         p=urlsplit(self.path)
         if p.path in ('/','/health'):
-            self.reply(200,{'ok':True,'service':'007-Graph-API','version':'0.2.2','registryAvailable':os.path.isfile(REGISTRY_PATH),'taxConfigured':bool(DPS_TOKEN)});return
-        if p.path not in ('/api/smida','/api/registry','/api/tax'):
+            self.reply(200,{'ok':True,'service':'007-Graph-API','version':'0.2.3','registryAvailable':os.path.isfile(REGISTRY_PATH),'treasuryStatus':treasury_state['status'],'treasuryRows':treasury_state['count']});return
+        if p.path not in ('/api/smida','/api/registry','/api/gleif','/api/treasury'):
             self.reply(404,{'error':'not_found'});return
         if self.headers.get('Origin') not in (None,ORIGIN):
             self.reply(403,{'error':'origin_not_allowed'});return
         q=parse_qs(p.query);code=q.get('edrpou',[''])[0]
         if not CODE.fullmatch(code) or len(set(code))==1 or set(q)!= {'edrpou'} or len(q['edrpou'])!=1:
             self.reply(400,{'error':'invalid_edrpou'});return
-        if p.path=='/api/tax':
-            if not DPS_TOKEN:
-                self.reply(200,{'code':code,'configured':False,'source':DPS_SOURCE});return
+        if p.path=='/api/treasury':
+            try:self.reply(200,treasury_query(code))
+            except Exception:self.reply(503,{'error':'treasury_unavailable'})
+            return
+        if p.path=='/api/gleif':
             now=time.monotonic()
-            with tax_lock:
-                item=tax_cache.get(code)
+            with lei_lock:
+                item=lei_cache.get(code)
                 if item and now-item[0]<21600:
-                    tax_cache.move_to_end(code);self.reply(200,item[1]);return
-            if not tax_slots.acquire(blocking=False):
-                self.reply(429,{'error':'tax_busy'});return
+                    lei_cache.move_to_end(code);self.reply(200,item[1]);return
+                while lei_events and now-lei_events[0]>=3600:lei_events.popleft()
+                if len(lei_events)>=30:self.reply(429,{'error':'hourly_limit'});return
+                lei_events.append(now)
+            if not lei_slots.acquire(blocking=False):self.reply(429,{'error':'busy'});return
             try:
-                result=tax_query(code)
-                if any(v=='ok' for v in result['statuses'].values()):
-                    with tax_lock:
-                        tax_cache[code]=(time.monotonic(),result)
-                        while len(tax_cache)>80:tax_cache.popitem(last=False)
-                self.reply(200,result)
-            except Exception:self.reply(503,{'error':'tax_unavailable'})
-            finally:tax_slots.release()
+                data=gleif_query(code)
+                with lei_lock:
+                    lei_cache[code]=(time.monotonic(),data)
+                    while len(lei_cache)>80:lei_cache.popitem(last=False)
+                self.reply(200,data)
+            except Exception:self.reply(503,{'error':'gleif_unavailable'})
+            finally:lei_slots.release()
             return
         if p.path=='/api/registry':
             if not os.path.isfile(REGISTRY_PATH):
