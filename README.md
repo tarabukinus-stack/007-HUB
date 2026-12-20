@@ -4,6 +4,8 @@ Minimal browser-based launcher for Plan, Закупівлі and Око Бога.
 
 ## GitHub Pages
 
+Public site: https://tarabukinus-stack.github.io/007-HUB/
+
 Upload the contents of this directory to the root of the repository. In Settings → Pages, use Deploy from a branch → main / (root), where available. Repository visibility and access to Pages depend on the account plan; do not make a private project public unless intended.
 
 ## Local use
