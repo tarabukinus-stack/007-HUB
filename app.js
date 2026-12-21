@@ -58,7 +58,21 @@ if(!read('launcherMigration',false)){projects=projects.map(p=>{const d=defaults.
 if(!read('graphMigrationV1',false)){if(!projects.some(p=>p.id==='graph'||p.url==='https://tarabukinus-stack.github.io/007-HUB/graph/')){projects.push(normalize([defaults.find(p=>p.id==='graph')])[0]);write('projects',projects)}write('graphMigrationV1',true)}
 let theme=read('theme','dark');if(!['dark','light'].includes(theme))theme='dark';let size=read('iconSize','regular');if(!['regular','xl','compact'].includes(size))size='regular';let interval=Number(read('wallInterval',30));if(![0,15,30,60,300].includes(interval))interval=30;
 let currentWallpaper=0,activeWall=0,wallTimer,editing=null,toastTimer,menuReturn=null,wallRequest=0,iconCounter=0;const wallEls=[document.querySelector('.wall-a'),document.querySelector('.wall-b')];
-const wallpapers={dark:['wallpapers/night-lake-hd.webp','wallpapers/aurora-hd.webp'],light:['wallpapers/coast-hd.webp','wallpapers/alpine-hd.webp']};
+function pexelsWallpaper(id) {
+  return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=3840&h=2160&fit=crop`;
+}
+const wallpapers = {
+  dark: [
+    'wallpapers/night-lake-hd.webp',
+    'wallpapers/aurora-hd.webp',
+    ...[37433320, 27489774, 18928472, 15537891, 6407609, 36816356, 13650139, 4552678, 4929572, 847402].map(pexelsWallpaper)
+  ],
+  light: [
+    'wallpapers/coast-hd.webp',
+    'wallpapers/alpine-hd.webp',
+    ...[19124723, 6965513, 9677898, 35309605, 28902496, 20533422, 30018167, 4312094, 29837805, 33651661].map(pexelsWallpaper)
+  ]
+};
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2500)}
 function iconNode(p){const n=document.createElement('span');n.className='app-icon '+p.color;n.innerHTML=(icons[p.icon]||icons.layers).replaceAll('__UID__','glass'+(++iconCounter));return n}
 function save(){write('projects',projects)}
