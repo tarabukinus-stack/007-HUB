@@ -1,4 +1,23 @@
-<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><script>
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+/* Permit natural scrolling on touch screens without changing document scale. */
+@media (any-pointer: coarse) {
+  :where(html, body, *) { touch-action: pan-x pan-y; }
+}
+</style>
+<script>
+(() => {
+  // Safari emits proprietary page pinch events; leave other input modes alone.
+  const touchInput = matchMedia('(any-pointer: coarse)');
+  const preventTouchZoom = event => {
+    if (touchInput.matches && event.cancelable) event.preventDefault();
+  };
+  for (const kind of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(kind, preventTouchZoom, {capture: true, passive: false});
+  }
+})();
+</script>
+<meta name="color-scheme" content="dark"><script>
 (function(){
   if(location.protocol!=='https:'&&location.protocol!=='http:')return;
   const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
