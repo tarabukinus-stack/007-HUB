@@ -137,7 +137,7 @@
 #mapPanel .object-popover{color:#e8edf8}
 </style>
 <style>
-.procurement-diagram{min-width:0}.proc-flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.75fr) minmax(0,1fr);gap:18px;align-items:start;margin:18px 0}.proc-side{min-width:0;display:grid;gap:9px;position:relative}.proc-side h3{font-size:16px;margin:0;color:#81dce8}.proc-side.outbound h3{color:#c2a7ff}.proc-side-summary{color:var(--muted);font-size:12px;margin:0 0 5px}.proc-center{position:sticky;top:15px;display:grid;gap:12px;padding:20px 12px;border:1px solid #2f8c9d;border-radius:16px;text-align:center;background:#153443;color:#e6fbff;overflow-wrap:anywhere}.proc-total{padding:10px;border:1px solid #6199a9;border-radius:10px;background:#0d2331;font-size:13px}.proc-peer{position:relative;display:grid;gap:6px;padding:12px 11px;border:1px solid #34617a;border-radius:12px;background:var(--panel);overflow-wrap:anywhere;font-size:13px}.proc-peer.inbound:after,.proc-peer.outbound:before{position:absolute;top:50%;color:#73b6d4;font-size:18px;line-height:1}.proc-peer.inbound:after{content:'→';right:-17px}.proc-peer.outbound:before{content:'→';left:-17px}.proc-peer.outbound{border-color:#785f9c}.proc-peer-stats{display:grid;gap:5px;font-size:13px}.proc-peer-stats b{font-size:16px;color:#6cdbcf}.proc-indicator{margin:0;background:#7c521d42;border:1px solid #b58b47;border-radius:8px;padding:6px;color:#ffd28a;font-size:12px}.proc-note{color:var(--muted)}.proc-sources,.proc-more{font-size:12px}.proc-sources summary,.proc-more summary{cursor:pointer;color:#8dcfff}.proc-ref-list{display:grid;gap:4px;margin-top:8px;max-height:210px;overflow:auto}.proc-more[open]{display:grid;gap:9px}.proc-more[open]>article{margin-top:8px}
+.procurement-diagram{min-width:0}.proc-flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.75fr) minmax(0,1fr);gap:18px;align-items:start;margin:18px 0}.proc-side{min-width:0;display:grid;gap:9px;position:relative}.proc-side h3{font-size:16px;margin:0;color:#81dce8}.proc-side.outbound h3{color:#c2a7ff}.proc-side-summary{color:var(--muted);font-size:12px;margin:0 0 5px}.proc-center{position:sticky;top:15px;display:grid;gap:12px;padding:20px 12px;border:1px solid #2f8c9d;border-radius:16px;text-align:center;background:#153443;color:#e6fbff;overflow-wrap:anywhere}.proc-total{padding:10px;border:1px solid #6199a9;border-radius:10px;background:#0d2331;font-size:13px}.proc-peer{position:relative;display:grid;gap:6px;padding:12px 11px;border:1px solid #34617a;border-radius:12px;background:var(--panel);overflow-wrap:anywhere;font-size:13px}.proc-peer.inbound:after,.proc-peer.outbound:before{position:absolute;top:50%;color:#73b6d4;font-size:18px;line-height:1}.proc-peer.inbound:after{content:'→';right:-17px}.proc-peer.outbound:before{content:'→';left:-17px}.proc-peer.outbound{border-color:#785f9c}.proc-peer-stats{display:grid;gap:5px;font-size:13px}.proc-peer-stats b{font-size:16px;color:#6cdbcf}.proc-indicator{margin:0;background:#7c521d42;border:1px solid #b58b47;border-radius:8px;padding:6px;color:#ffd28a;font-size:12px}.proc-note{color:var(--muted)}.proc-sources,.proc-more{font-size:12px}.proc-sources summary,.proc-more summary{cursor:pointer;color:#8dcfff}.proc-ref-list a[data-queued=true]{color:#7fe1b4}.proc-ref-list{display:grid;gap:4px;margin-top:8px;max-height:210px;overflow:auto}.proc-more[open]{display:grid;gap:9px}.proc-more[open]>article{margin-top:8px}
 @media(max-width:850px){.proc-flow{grid-template-columns:1fr;gap:14px}.proc-center{position:static;grid-row:1}.proc-peer.inbound:after,.proc-peer.outbound:before{display:none}.proc-side h3{padding-top:12px}}
 </style></head><body><div class="shell"><header class="header"><div class="brand"><div class="brand-icon" aria-hidden="true">◉</div><div><h1>007 Graph</h1><p>Аналізатор підприємств</p></div></div><div id="sourceStatus" class="status">Підключення до довідника…</div><div class="row"><a class="back" id="refreshGraph" href="./index.html">↻ Оновити</a><a class="back" href="../">‹ HUB</a></div></header>
 <nav class="view-tabs" role="tablist" aria-label="Режим перегляду"><button id="mapTab" role="tab" aria-controls="mapPanel" aria-selected="true" tabindex="0">Карта зв’язків</button><button id="analyticsTab" role="tab" aria-controls="analysisDialog" aria-selected="false" tabindex="-1">Аналітика</button><button id="procurementTab" role="tab" aria-controls="procurementDiagram" aria-selected="false" tabindex="-1">Схема закупівель</button></nav>
@@ -152,7 +152,7 @@
 <div class="source"><a href="https://www.gleif.org/en/lei-data/gleif-api/" target="_blank" rel="noopener noreferrer">GLEIF · LEI</a><small id="gleifStatus" class="active">Корпоративні зв’язки</small></div>
 </div><p class="note">Показуємо лише записи з відкритих джерел. Збіг ПІБ не підтверджує особу. Історичні відомості можуть бути неактуальними.</p></div></aside>
 <section id="mapPanel" role="tabpanel" aria-labelledby="mapTab" class="panel graph-panel"><div class="graph-head"><div><h2>Карта зв’язків</h2><span class="muted">Натисніть вузол, щоб переглянути дані</span></div><div class="tools"><button id="analysisTop">Висновок</button><button id="exportGraphPdf">PDF схеми</button><button id="minus" aria-label="Зменшити">−</button><button id="plus" aria-label="Збільшити">+</button><button id="fit">У центр</button><button id="arrange">Розкласти</button></div></div><div class="stage" id="stage"><canvas id="canvas" aria-label="Інтерактивна карта зв’язків"></canvas><div id="empty" class="empty"><strong>Почніть з коду ЄДРПОУ</strong><p>Компанія, службові ролі та знайдені зв’язки з’являться автоматично.</p></div><aside class="object-popover" id="detail" hidden aria-label="Картка об’єкта"><div class="object-popover-head"><span id="objectKind">Картка об’єкта</span><button id="closeCard" type="button" aria-label="Закрити картку">×</button></div><div class="object-popover-body" id="inspector"></div></aside></div><div class="legend"><span><i class="dot" style="background:#087d86"></i>Підприємство</span><span><i class="dot" style="background:#235bb6"></i>Керівник</span><span><i class="dot" style="background:#7543b6"></i>Засновник</span><span><i class="dot" style="background:#b43675"></i>Бухгалтер</span><span><i class="dot" style="background:#955815"></i>Збіг ПІБ — перевірити</span><span><i class="dot" style="background:#376da8"></i>Телефон компанії</span><span><i class="dot" style="background:#247952"></i>Публічна адреса</span></div></section>
-<section id="procurementDiagram" class="panel report-dialog procurement-diagram" role="tabpanel" aria-labelledby="procurementTab" hidden><div class="report-head"><div><h2>Схема закупівель</h2><p>Замовники → підприємство → переможці</p></div><button id="procurementBack" type="button">← Карта</button></div><div id="procurementDiagramBody" class="report-inner"></div></section>
+<section id="procurementDiagram" class="panel report-dialog procurement-diagram" role="tabpanel" aria-labelledby="procurementTab" hidden><div class="report-head"><div><h2>Схема закупівель</h2><p>Замовники → підприємство → переможці · номери закупівель додаються у вкладки HUB</p></div><button id="procurementBack" type="button">← Карта</button></div><div id="procurementDiagramBody" class="report-inner"></div></section>
 <section id="analysisDialog" class="panel report-dialog" role="tabpanel" aria-labelledby="analyticsTab" hidden>
 <div class="report-head"><div><h2 id="analysisDialogTitle">Аналітична довідка</h2><p id="analysisStatus">За даними поточної схеми</p></div><button id="analysisClose" class="report-close" type="button" aria-label="Повернутися до карти">← Карта</button></div>
 <div class="report-inner">
@@ -572,6 +572,26 @@ function peerIndicators(g,n){
  return {signals,notes};
 }
 function procurementRoleLabel(s){return s.count+' закупівель · '+formatProcurementAmounts(s.amounts)}
+function graphProcurementLink(ua){
+ const a=text('a',ua),hubOrigin='https://plan-control-production.up.railway.app';
+ const url=new URL('/hub/',hubOrigin);url.searchParams.set('procurement',ua);a.href=url.href;
+ a.title='Додати закупівлю у вкладки 007 HUB';
+ a.addEventListener('click',event=>{
+  if(window.parent===window)return;
+  event.preventDefault();
+  if(!/^UA-\d{4}-\d{2}-\d{2}-\d{6}-[a-z]$/i.test(ua)||a.dataset.pending)return;
+  const requestId=crypto.randomUUID();a.dataset.pending='true';
+  const finish=()=>{delete a.dataset.pending;clearTimeout(timer);window.removeEventListener('message',receive)};
+  const receive=e=>{
+   if(e.origin!==hubOrigin||e.source!==window.parent||e.data?.type!=='007-hub:graph-procurement-opened'||e.data.requestId!==requestId)return;
+   finish();if(e.data.ok){a.textContent='✓ '+ua;a.title='Додано до вкладок HUB';a.dataset.queued='true'}else notify('Немає доступу до «Закупівлі». Зверніться до адміністратора HUB.');
+  };
+  window.addEventListener('message',receive);
+  const timer=setTimeout(()=>{finish();notify('Оновіть HUB та повторіть спробу.')},4000);
+  window.parent.postMessage({type:'007-hub:graph-open-procurement',identifier:ua,requestId},hubOrigin);
+ });
+ return a;
+}
 function schemePeerCard(g,n,side){
  const card=text('article','','proc-peer '+side);const stats=text('div','','proc-peer-stats');
  card.append(text('strong',g.name),text('small',g.code?'ЄДРПОУ '+g.code:'Код не встановлено','muted'));
@@ -582,7 +602,7 @@ function schemePeerCard(g,n,side){
  for(const signal of signals)card.append(text('p','Перевірити: '+signal,'proc-indicator'));
  for(const note of notes)card.append(text('small',note,'proc-note'));
  const sources=text('details','','proc-sources');sources.append(text('summary','Закупівлі · '+g.refs.length));
- sources.addEventListener('toggle',()=>{if(!sources.open||sources.dataset.loaded)return;sources.dataset.loaded='true';const box=text('div','','proc-ref-list');for(const ua of g.refs){const a=link(ua,procurementSource({tenderID:ua}));box.append(a)}sources.append(box)});
+ sources.addEventListener('toggle',()=>{if(!sources.open||sources.dataset.loaded)return;sources.dataset.loaded='true';const box=text('div','','proc-ref-list');for(const ua of g.refs){const a=graphProcurementLink(ua);box.append(a)}sources.append(box)});
  card.append(sources);return card;
 }
 function schemeSide(s,n,side,title){
