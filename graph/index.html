@@ -41,18 +41,27 @@
   url.searchParams.set(key,String(now));
   try{location.replace(url.href)}catch(e){window.__007Launching=false}
 })();
-</script><style>html[data-hub-check] body{visibility:hidden!important}html[data-hub-check]::before{content:"007 HUB — перевірка доступу…";position:fixed;inset:0;display:grid;place-items:center;background:#101a28;color:white;font:600 16px system-ui;z-index:2147483647}</style><script>
+</script><style>html[data-hub-check] body{visibility:hidden!important}html[data-hub-check="denied"]::before{content:"Сеанс HUB завершено. Відкрийте вкладку знову."!important}html[data-hub-check]::before{content:"007 HUB — перевірка доступу…";position:fixed;inset:0;display:grid;place-items:center;background:#101a28;color:white;font:600 16px system-ui;z-index:2147483647}</style><script>
 (function(){
  if(window.__007Launching)return;
  const project='graph',hub='https://plan-control-production.up.railway.app/hub/',api=hub+'api/project-launch',storage='007-hub-project:'+project;
- const root=document.documentElement,match=/^#hub-project=([A-Za-z0-9_-]{43})$/.exec(location.hash);
+ const root=document.documentElement,match=/^#hub-project=([A-Za-z0-9_-]{43})$/.exec(location.hash),embedded=window.parent!==window;
  let token=null,expiry=0,active=false,busy=false,lastTouch=0,leaving=false;
  if(!match){try{const v=JSON.parse(sessionStorage.getItem(storage)||'null');if(v&&/^[A-Za-z0-9_-]{43}$/.test(v.token)&&Number.isFinite(v.expiry)){token=v.token;expiry=v.expiry}}catch(e){}}
- if(!match&&!token)return;
+ if(!match&&!token&&!embedded)return;
  root.setAttribute('data-hub-check','');
+ function publishOwner(r){
+  if(!r||typeof r.principal!=='string'||!(/^[a-f0-9]{64}$/.test(r.principal)))throw Error('HUB');
+  if(window.__007VerifiedOwner?.principal!==r.principal){
+   window.__007VerifiedOwner={principal:r.principal,canImportLegacy:r.canImportLegacy===true};
+   window.dispatchEvent(new Event('007-hub:storage-owner'));
+  }
+ }
+ function forgetOwner(){window.__007VerifiedOwner=null;window.dispatchEvent(new Event('007-hub:storage-owner'))}
+
  function leave(){
-  if(leaving)return;leaving=true;active=false;token=null;root.setAttribute('data-hub-check','');
-  try{sessionStorage.removeItem(storage)}catch(e){}location.replace(hub);
+  if(leaving)return;leaving=true;active=false;token=null;root.setAttribute('data-hub-check','denied');forgetOwner();
+  try{sessionStorage.removeItem(storage)}catch(e){}if(!embedded)location.replace(hub);
  }
  async function call(action,value){
   const res=await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain'},body:project+':'+action+':'+value,credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)});
@@ -64,7 +73,7 @@
   if(busy)return;
   if(Date.now()>=expiry){leave();return}
   busy=true;
-  try{const r=await call(touch?'touch':'status',token);if(!r.ok)throw Error('HUB');if(!document.hidden)root.removeAttribute('data-hub-check')}
+  try{const r=await call(touch?'touch':'status',token);if(!r.ok)throw Error('HUB');publishOwner(r);if(!document.hidden)root.removeAttribute('data-hub-check')}
   catch(e){leave()}
   finally{busy=false}
  }
@@ -74,7 +83,7 @@
     try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}
     const r=await call('open',match[1]);
     if(r.project!==project||!/^[A-Za-z0-9_-]{43}$/.test(r.access)||!Number.isFinite(r.expiresAt)||r.expiresAt<=Date.now())throw Error('HUB');
-    token=r.access;expiry=r.expiresAt;
+    publishOwner(r);token=r.access;expiry=r.expiresAt;
     try{sessionStorage.setItem(storage,JSON.stringify({token,expiry}))}catch(e){}
     active=true;if(!document.hidden)root.removeAttribute('data-hub-check')
    }else{active=true;await check(false,true)}
@@ -143,7 +152,7 @@
 <nav class="view-tabs" role="tablist" aria-label="Режим перегляду"><button id="mapTab" role="tab" aria-controls="mapPanel" aria-selected="true" tabindex="0">Карта зв’язків</button><button id="analyticsTab" role="tab" aria-controls="analysisDialog" aria-selected="false" tabindex="-1">Аналітика</button><button id="procurementTab" role="tab" aria-controls="procurementDiagram" aria-selected="false" tabindex="-1">Схема закупівель</button></nav>
 <div class="layout"><aside class="panel left"><div class="search-block"><h2>Підприємство</h2><form id="lookup"><label class="field" for="code">Код ЄДРПОУ</label><div class="search-row"><input id="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="8 цифр" required><button class="primary" type="submit">Знайти</button></div></form><p class="note">Окрема карта за ЄДРПОУ: спочатку прямі зв’язки. Можливі збіги ПІБ розкривайте за потреби.</p></div>
 <div class="stats"><div class="stat"><b id="nodeCount">0</b><small>Об’єкти</small></div><div class="stat"><b id="edgeCount">0</b><small>Зв’язки</small></div></div>
-<div class="side-actions"><button id="analysisReport" class="primary wide">Аналітична довідка</button><button id="continueGraph" class="wide" hidden>Розкрити можливі зв’язки</button><button id="savedGraph" class="wide">Збережена схема</button><button id="undoDelete" class="wide" hidden>Скасувати видалення</button><button id="export" class="wide">Експорт JSON</button><button id="clear" class="wide">Очистити</button></div>
+<div class="side-actions"><button id="analysisReport" class="primary wide">Аналітична довідка</button><button id="continueGraph" class="wide" hidden>Розкрити можливі зв’язки</button><button id="savedGraph" class="wide">Збережена схема</button><button id="importLegacyGraph" class="wide" hidden>Імпорт старої схеми</button><button id="undoDelete" class="wide" hidden>Скасувати видалення</button><button id="export" class="wide">Експорт JSON</button><button id="clear" class="wide">Очистити</button></div>
 <div class="separator"></div><div class="sources-block"><h2>Джерела</h2><div class="sources">
 <div class="source"><a href="https://data.gov.ua/dataset/a1799820-195b-4982-8141-6e84f58103e7" target="_blank" rel="noopener">ЄДР · відкритий архів</a><small class="active">Довідник</small></div>
 <div class="source"><a href="https://prozorro.gov.ua/openprocurement" target="_blank" rel="noopener">Prozorro</a><small class="active">Реквізити</small></div>
@@ -169,14 +178,16 @@
 <label>Номер справи / заголовок<input id="evidenceTitle" maxlength="180" placeholder="Номер справи або назва матеріалу" required></label>
 <label>Короткий зміст, роль підприємства<textarea id="evidenceText" maxlength="1000" placeholder="Що саме зазначено в джерелі. Відокремте факти від тверджень." required></textarea></label>
 <button type="submit" class="wide">Зберегти джерело</button></form></details>
-</section></div></section></div><div class="foot">007 Graph v0.4.0 · Дані схеми зберігаються лише у цьому браузері. Не вводьте конфіденційні матеріали: локальне сховище не є захищеним архівом.</div></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
+</section></div></section></div><div class="foot">007 Graph v0.4.0 · Схеми в HUB зберігаються окремо для кожного облікового запису лише у цьому браузері. Поза HUB схеми не зберігаються. Не вводьте конфіденційні матеріали: локальне сховище не є захищеним архівом.</div></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),base='https://tarabukinus-stack.github.io/zakupivli/data/',registryURL='https://data.gov.ua/dataset/a1799820-195b-4982-8141-6e84f58103e7';
 const norm=v=>String(v??'').normalize('NFKC').toLocaleLowerCase('uk').replace(/[’‘ʼ]/g,"'").replace(/\s+/g,' ').trim(),validCode=v=>/^\d{8}$/.test(String(v))&&!/^(\d)\1{7}$/.test(String(v));
 const workspaceQuery=new URLSearchParams(location.search),linkedCode=validCode(workspaceQuery.get('edrpou'))?workspaceQuery.get('edrpou'):null;
 const legacyWorkspace=!linkedCode&&workspaceQuery.get('saved')==='1';
-const graphStorageKey=linkedCode?'007graph.company.v1:'+linkedCode:legacyWorkspace?'007graph.v1':null;
+const legacyGraphKey=linkedCode?'007graph.company.v1:'+linkedCode:legacyWorkspace?'007graph.v1':null;
+let graphStorageKey=null;
+function scopedGraphKey(owner){return owner?.principal&&legacyGraphKey?'007graph.user.v2:'+owner.principal+':'+(linkedCode||'saved'):null}
 const unique=a=>[...new Map(a.filter(Boolean).map(x=>[norm(x),String(x).trim()])).values()];
 const roleName=v=>String(v??'').split(';')[0].trim(),roleKey=v=>norm(roleName(v)),roleNames=values=>unique((values||[]).map(roleName));
 const colors={company:'#71dfe4',person:'#aeb8ce',director:'#70a8ff',founder:'#c0a6ff',accountant:'#f49fc8',phone:'#8fbdff',address:'#86dab1'},nodes=new Map(),edges=new Map(),monthly=new Map(),nameIndex=new Map();let registry={},registryDate='',selected=null,loaded=false,loading=null,toastTimer,view={x:0,y:0,scale:1},drag=null,dpr=1,W=0,H=0,detailRun=0,cardOpen=false;const contactPending=new Set(),smidaPending=new Set(),suppressed=new Set();let lastDelete=null;
@@ -187,8 +198,8 @@ function link(title,url){const a=text('a',title);a.href=url;a.target='_blank';a.
 function notify(msg){$('toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',4000)}
 function save(){if(!graphStorageKey)return;try{localStorage.setItem(graphStorageKey,JSON.stringify({nodes:[...nodes.values()],edges:[...edges.values()],selected,view,suppressed:[...suppressed]}))}catch{notify('Не вдалося зберегти схему')}}
 function mergeSavedRoles(){const redirects=new Map();for(const n of [...nodes.values()]){if(n.type!=='person')continue;const label=roleName(n.label),id='p:'+n.originCode+':'+roleKey(label);if(id===n.id)continue;const old=n.id,existing=nodes.get(id);if(existing){existing.roles=unique([...(existing.roles||[]),...(n.roles||[])]);existing.candidatesOpen ||= n.candidatesOpen;existing.sourceRecords={directors:unique([...(existing.sourceRecords?.directors||[]),...(n.sourceRecords?.directors||[]),...(n.roles||[]).includes('керівник')?[n.label]:[]]),founders:unique([...(existing.sourceRecords?.founders||[]),...(n.sourceRecords?.founders||[]),...(n.roles||[]).includes('засновник')?[n.label]:[]])}}else{n.id=id;n.label=label;nodes.set(id,n)}nodes.delete(old);redirects.set(old,id)}if(!redirects.size)return;const original=[...edges.values()];edges.clear();for(const e of original){e.a=redirects.get(e.a)||e.a;e.b=redirects.get(e.b)||e.b;e.id=[e.a,e.b,e.type].join('|');const old=edges.get(e.id);if(old&&e.type==='registry'){old.label=unique([...old.label.split(' · '),...e.label.split(' · ')]).join(' · ')}else if(!old)edges.set(e.id,e)}selected=redirects.get(selected)||selected}
-function mergeSavedContacts(original){const redirects=new Map(),seen=new Map();let changed=false;const contacts=[...nodes.values()].filter(n=>['address','phone'].includes(n.type));for(const n of contacts)nodes.delete(n.id);for(const n of contacts){const k=contactKey(n.type,n.label||n.contactKey),old=n.id,id=k?n.type+':'+k:old;if(old!==id){redirects.set(old,id);changed=true}if(seen.has(id)){changed=true;continue}seen.set(id,n);n.id=id;if(k)n.contactKey=k;nodes.set(id,n)}if(redirects.size){const old=[...edges.values()];edges.clear();for(const e of old){e.a=redirects.get(e.a)||e.a;e.b=redirects.get(e.b)||e.b;e.id=[e.a,e.b,e.type].join('|');const existing=edges.get(e.id);if(existing){existing.sources=[...new Map([...(existing.sources||[]),...(e.sources||[])].map(s=>[s.url,s])).values()];existing.records=[...new Map([...(existing.records||[]),...(e.records||[])].map(r=>[r.id,r])).values()]}else if(nodes.has(e.a)&&nodes.has(e.b))edges.set(e.id,e)}selected=redirects.get(selected)||selected}for(const n of nodes.values()){if(n.type!=='company'||!Array.isArray(n.contacts))continue;const records=new Map();for(const c of n.contacts){const key=contactKey(c.kind,c.value||c.key);if(!key)continue;const id=c.kind+':'+key;if(c.key!==key)changed=true;const a=records.get(id);if(a){a.sources=[...new Map([...(a.sources||[]),...(c.sources||[])].map(s=>[s.url,s])).values()];changed=true}else records.set(id,{...c,key,value:nodes.get(id)?.label||c.value})}n.contacts=[...records.values()]}if(changed){try{if(!localStorage.getItem('007graph.backup.pre-v022'))localStorage.setItem('007graph.backup.pre-v022',JSON.stringify(original))}catch{}}}
-function restore(){if(!graphStorageKey)return;try{const d=JSON.parse(localStorage.getItem(graphStorageKey));if(!d)return;for(const id of d.suppressed||[])if(typeof id==='string')suppressed.add(id);const oldProc=new Set(),kept=new Set();for(const e of d.edges||[]){if(e.type==='proc'){oldProc.add(e.a);oldProc.add(e.b)}else{kept.add(e.a);kept.add(e.b)}}if(oldProc.size){try{if(!localStorage.getItem('007graph.backup.pre-v02'))localStorage.setItem('007graph.backup.pre-v02',JSON.stringify(d))}catch{}}for(const n of d.nodes||[])if(!suppressed.has(n.id)&&['company','person','phone','address'].includes(n.type)&&typeof n.id==='string'&&Number.isFinite(n.x)&&Number.isFinite(n.y)){if(oldProc.has(n.id)&&!kept.has(n.id)&&n.id!==d.selected&&!n.root&&!n.registryExpanded)continue;delete n.procSummary;delete n.month;nodes.set(n.id,n)}for(const e of d.edges||[])if(e.type!=='proc'&&nodes.has(e.a)&&nodes.has(e.b))edges.set(e.id,e);selected=nodes.has(d.selected)?d.selected:null;if(d.view&&Number.isFinite(d.view.scale))view=d.view;mergeSavedRoles();mergeSavedContacts(d);for(const n of [...nodes.values()])if(n.type==='company'&&n.address&&n.addressTender&&!n.contacts){const val=n.address.replace(/\s*\(адреса в закупівлі, не реєстраційна\)$/,'');addContact(n,'address',val,'https://prozorro.gov.ua/uk/tender/'+encodeURIComponent(n.addressTender),n.addressDate||'')} }catch{}}
+function mergeSavedContacts(original){const redirects=new Map(),seen=new Map();let changed=false;const contacts=[...nodes.values()].filter(n=>['address','phone'].includes(n.type));for(const n of contacts)nodes.delete(n.id);for(const n of contacts){const k=contactKey(n.type,n.label||n.contactKey),old=n.id,id=k?n.type+':'+k:old;if(old!==id){redirects.set(old,id);changed=true}if(seen.has(id)){changed=true;continue}seen.set(id,n);n.id=id;if(k)n.contactKey=k;nodes.set(id,n)}if(redirects.size){const old=[...edges.values()];edges.clear();for(const e of old){e.a=redirects.get(e.a)||e.a;e.b=redirects.get(e.b)||e.b;e.id=[e.a,e.b,e.type].join('|');const existing=edges.get(e.id);if(existing){existing.sources=[...new Map([...(existing.sources||[]),...(e.sources||[])].map(s=>[s.url,s])).values()];existing.records=[...new Map([...(existing.records||[]),...(e.records||[])].map(r=>[r.id,r])).values()]}else if(nodes.has(e.a)&&nodes.has(e.b))edges.set(e.id,e)}selected=redirects.get(selected)||selected}for(const n of nodes.values()){if(n.type!=='company'||!Array.isArray(n.contacts))continue;const records=new Map();for(const c of n.contacts){const key=contactKey(c.kind,c.value||c.key);if(!key)continue;const id=c.kind+':'+key;if(c.key!==key)changed=true;const a=records.get(id);if(a){a.sources=[...new Map([...(a.sources||[]),...(c.sources||[])].map(s=>[s.url,s])).values()];changed=true}else records.set(id,{...c,key,value:nodes.get(id)?.label||c.value})}n.contacts=[...records.values()]}if(changed){try{if(!localStorage.getItem((graphStorageKey+':backup.pre-v022')))localStorage.setItem((graphStorageKey+':backup.pre-v022'),JSON.stringify(original))}catch{}}}
+function restore(){if(!graphStorageKey)return;try{const d=JSON.parse(localStorage.getItem(graphStorageKey));if(!d)return;for(const id of d.suppressed||[])if(typeof id==='string')suppressed.add(id);const oldProc=new Set(),kept=new Set();for(const e of d.edges||[]){if(e.type==='proc'){oldProc.add(e.a);oldProc.add(e.b)}else{kept.add(e.a);kept.add(e.b)}}if(oldProc.size){try{if(!localStorage.getItem((graphStorageKey+':backup.pre-v02')))localStorage.setItem((graphStorageKey+':backup.pre-v02'),JSON.stringify(d))}catch{}}for(const n of d.nodes||[])if(!suppressed.has(n.id)&&['company','person','phone','address'].includes(n.type)&&typeof n.id==='string'&&Number.isFinite(n.x)&&Number.isFinite(n.y)){if(oldProc.has(n.id)&&!kept.has(n.id)&&n.id!==d.selected&&!n.root&&!n.registryExpanded)continue;delete n.procSummary;delete n.month;nodes.set(n.id,n)}for(const e of d.edges||[])if(e.type!=='proc'&&nodes.has(e.a)&&nodes.has(e.b))edges.set(e.id,e);selected=nodes.has(d.selected)?d.selected:null;if(d.view&&Number.isFinite(d.view.scale))view=d.view;mergeSavedRoles();mergeSavedContacts(d);for(const n of [...nodes.values()])if(n.type==='company'&&n.address&&n.addressTender&&!n.contacts){const val=n.address.replace(/\s*\(адреса в закупівлі, не реєстраційна\)$/,'');addContact(n,'address',val,'https://prozorro.gov.ua/uk/tender/'+encodeURIComponent(n.addressTender),n.addressDate||'')} }catch{}}
 async function getJSON(url,timeout=25000){const c=new AbortController(),t=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{signal:c.signal,cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
 function initDirectory(){if(loading)return loading;loading=getJSON(base+'companies.json').then(d=>{if(!d.companies||typeof d.companies!=='object')throw Error('format');registry=d.companies;registryDate=String(d.sourceDate||'').slice(0,10);nameIndex.clear();for(const [code,c] of Object.entries(registry)){if(!validCode(code))continue;for(const name of roleNames([...(c.directors||[]),...(c.founders||[])])){const k=roleKey(name);if(!nameIndex.has(k))nameIndex.set(k,[]);nameIndex.get(k).push({code,name:c.name||code,roles:[...(c.directors||[]).some(x=>roleKey(x)===k)?['керівник']:[],...(c.founders||[]).some(x=>roleKey(x)===k)?['засновник']:[]]})}}loaded=true;$('sourceStatus').textContent='ЄДР · '+(registryDate||'дата не вказана');$('sourceStatus').classList.add('ok');return true}).catch(()=>{$('sourceStatus').textContent='Довідник недоступний';loading=null;return false});return loading}
 function addNode(id,type,label,extra={},parent=null){if(suppressed.has(id))return {id,type,label,...extra,hiddenSuppressed:true};if(nodes.has(id)){const n=nodes.get(id);Object.assign(n,extra);if(label)n.label=label;return n}const p=nodes.get(parent),angle=nodes.size*2.39996,r=250+55*(nodes.size%4),others=[...nodes.values()],rootX=others.length?Math.max(...others.map(o=>o.x))+300:0,rootY=others.length?others.reduce((v,o)=>v+o.y,0)/others.length:0;const n={id,type,label,x:p?p.x+Math.cos(angle)*r:rootX,y:p?p.y+Math.sin(angle)*r:rootY,...extra};nodes.set(id,n);return n}
@@ -705,7 +716,14 @@ $('continueGraph').onclick=()=>{
  if(!autoRun){const root=nodes.get('c:'+linkedCode)||layoutRoot();if(!root||root.type!=='company')return;startAuto(root);autoExpandRoot(root);return}
  autoRun.limit+=AUTO_LIMIT;autoRun.blocked=false;autoRun.processed.clear();relatedRegistryBudget=0;$('continueGraph').hidden=true;for(const id of [...autoRun.ids]){const n=nodes.get(id);if(n){hydrateRelated(n);autoExpandRoot(n)}}
 };
-$('savedGraph').onclick=()=>{const u=new URL(location.href);u.searchParams.delete('edrpou');u.searchParams.set('saved','1');location.assign(u.href)};
+$('savedGraph').onclick=()=>{if(!window.__007VerifiedOwner){notify('Для збережених схем відкрийте GRAPH через 007 HUB.');return}const u=new URL(location.href);u.searchParams.delete('edrpou');u.searchParams.set('saved','1');location.assign(u.href)};
+$('importLegacyGraph').onclick=()=>{
+ const owner=window.__007VerifiedOwner;if(!owner?.canImportLegacy||!graphStorageKey||!legacyGraphKey)return;
+ try{if(localStorage.getItem(graphStorageKey)||!localStorage.getItem(legacyGraphKey))return;
+  if(!confirm('Стара схема була спільною для цього браузера. Імпортувати її у ваш простір? Старі дані не видаляються.'))return;
+  localStorage.setItem(graphStorageKey,localStorage.getItem(legacyGraphKey));location.reload();
+ }catch{notify('Імпорт не виконано: сховище браузера недоступне.')}
+};
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,registryDate,exportedAt:new Date().toISOString(),nodes:[...nodes.values()],edges:[...edges.values()]},null,2)],{type:'application/json'}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download='007-graph.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)};
 
 /* Self-contained PDF and OOXML export. No third-party service receives the report. */
@@ -764,9 +782,20 @@ runExport('exportReportPdf',()=>{const n=nodes.get(analysisId);if(!n)throw Error
 runExport('exportReportDocx',()=>{const n=nodes.get(analysisId);if(!n)throw Error('empty');downloadExport(reportDocx(makeAnalysis(n)),exportFilename('dovidka','docx'))});
 for(const id of ['exportGraphPdf','exportGraphPdfReport'])runExport(id,()=>downloadExport(graphPdf(),exportFilename('schema','pdf')));
 
-$('graphHubBack').onclick=e=>{if(window.parent!==window){e.preventDefault();window.parent.postMessage({type:'007-hub:home'},'https://plan-control-production.up.railway.app')}};$('closeCard').onclick=closeCard;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cardOpen){e.preventDefault();closeCard()}});$('detail').addEventListener('toggle',()=>requestAnimationFrame(positionCard),true);$('refreshGraph').onclick=e=>{e.preventDefault();const u=new URL('index.html',location.href);u.searchParams.set('refresh',String(Date.now()));location.replace(u.href)};restore();new ResizeObserver(resize).observe(stage);update();
-if(legacyWorkspace){initDirectory().then(()=>{const last=[...nodes.values()].filter(n=>n.type==='company'&&n.root).at(-1);if(last){directGraph(last);$('code').value=last.code;autoLayout=true;fit()}renderInspector();draw()})}else if(!linkedCode){initDirectory()}
-$('savedGraph').hidden=legacyWorkspace;
+$('graphHubBack').onclick=e=>{if(window.parent!==window){e.preventDefault();window.parent.postMessage({type:'007-hub:home'},'https://plan-control-production.up.railway.app')}};$('closeCard').onclick=closeCard;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cardOpen){e.preventDefault();closeCard()}});$('detail').addEventListener('toggle',()=>requestAnimationFrame(positionCard),true);$('refreshGraph').onclick=e=>{e.preventDefault();const u=new URL('index.html',location.href);u.searchParams.set('refresh',String(Date.now()));location.replace(u.href)};let graphInitialized=false;
+function initGraphWorkspace(){
+ if(graphInitialized||window.__007Launching||document.documentElement.hasAttribute('data-hub-check')&&!window.__007VerifiedOwner)return;
+ graphInitialized=true;graphStorageKey=scopedGraphKey(window.__007VerifiedOwner);
+ try{$('importLegacyGraph').hidden=!(window.__007VerifiedOwner?.canImportLegacy&&graphStorageKey&&legacyGraphKey&&localStorage.getItem(legacyGraphKey)&&!localStorage.getItem(graphStorageKey))}catch{}
+ restore();new ResizeObserver(resize).observe(stage);update();
+ if(legacyWorkspace){initDirectory().then(()=>{const last=[...nodes.values()].filter(n=>n.type==='company'&&n.root).at(-1);if(last){directGraph(last);$('code').value=last.code;autoLayout=true;fit()}renderInspector();draw()})}else if(!linkedCode){initDirectory()}
+ $('savedGraph').hidden=legacyWorkspace;
+}
+window.addEventListener('007-hub:storage-owner',()=>{
+ if(!window.__007VerifiedOwner){graphStorageKey=null;return}
+ initGraphWorkspace();
+});
+initGraphWorkspace();
 // A HUB search can open a public organization code in a fresh tab.
 // Wait for the existing launch-token/visibility check rather than bypassing it.
 (function openLinkedCompany(){
