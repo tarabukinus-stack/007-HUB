@@ -601,4 +601,18 @@ runExport('exportReportDocx',()=>{const n=nodes.get(analysisId);if(!n)throw Erro
 for(const id of ['exportGraphPdf','exportGraphPdfReport'])runExport(id,()=>downloadExport(graphPdf(),exportFilename('schema','pdf')));
 
 $('closeCard').onclick=closeCard;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cardOpen){e.preventDefault();closeCard()}});$('detail').addEventListener('toggle',()=>requestAnimationFrame(positionCard),true);$('refreshGraph').onclick=e=>{e.preventDefault();const u=new URL('index.html',location.href);u.searchParams.set('refresh',String(Date.now()));location.replace(u.href)};restore();new ResizeObserver(resize).observe(stage);update();initDirectory().then(()=>{const roots=[...nodes.values()].filter(n=>n.type==='company'&&n.root);const last=roots.at(-1);if(last){startAuto(last);const visited=new Set([last.id]);for(let pass=0;pass<12;pass++){let more=false;for(const e of edges.values()){if(['registry','candidate','registry_company','gleif','treasury'].includes(e.type)){if(visited.has(e.a)&&!visited.has(e.b)){visited.add(e.b);more=true}if(visited.has(e.b)&&!visited.has(e.a)){visited.add(e.a);more=true}}}if(!more)break}for(const n of [...nodes.values()])if(n.type==='company'&&visited.has(n.id)){if(admitAuto(n,last)){hydrateRelated(n);queueMicrotask(()=>autoExpandRoot(n))}}if(registry[last.code]&&!last.registryExpanded)expandRegistry(last,true);fetchNational(last);autoExpandRoot(last);fetchNewSources(last,true)}renderInspector();draw()});
+// A HUB search can open a public organization code in a fresh tab.
+// Wait for the existing launch-token/visibility check rather than bypassing it.
+(function openLinkedCompany(){
+ const q=new URLSearchParams(location.search),code=q.get('edrpou');
+ if(window.__007Launching||!validCode(code))return;
+ const root=document.documentElement;let observer;
+ function run(){
+  if(root.hasAttribute('data-hub-check')||document.hidden)return;
+  observer?.disconnect();document.removeEventListener('visibilitychange',run);
+  $('code').value=code;lookup(code);
+ }
+ observer=new MutationObserver(run);observer.observe(root,{attributes:true,attributeFilter:['data-hub-check']});
+ document.addEventListener('visibilitychange',run);run();
+})();
 </script></body></html>
